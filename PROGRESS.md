@@ -13,10 +13,16 @@ Working notes so work can resume after a break. Owner-facing summary is in docs/
 - End-to-end test (`scripts/e2e.sh`): class -> subject -> "page 63 question 2" -> answer; Urdu; off-topic;
   reopen into chat; syllabus; offline + retry. 3 pass.
 
-## Next
-1. scripts: model test runner, pre-generation runner, embed runner, deploy script.
-2. docs: OWNER_GUIDE.md (what was built / not verified / tomorrow's steps), download page (EN/UR).
-3. Polish: app unit tests (markdown/sse), screenshot pass, APK build config (eas.json).
+- Owner tools (`scripts/owner.mjs`), deploy (`scripts/deploy.sh`), APK release (`scripts/release-apk.sh`),
+  bilingual download page (`site/download`), owner guide (`docs/OWNER_GUIDE.md`), app helper tests (7 pass).
+- One-time budget (config one_time_budget_usd, default 0, max $50) for pre-made content; never uses the daily budget.
+
+## Next (needs the owner — see docs/OWNER_GUIDE.md section 4)
+1. Owner creates private GitHub repo itzshadow063-sys/gohar-ai -> add_repo (push) -> push all commits.
+2. Cloudflare token + Workers Paid -> scripts/deploy.sh -> web app live.
+3. Books on the Windows PC -> pipeline -> upload SQL -> owner.mjs embed all.
+4. Model test (20 real questions), tune search_low / match_threshold, then pre-generate with approved one-time budget.
+5. Sunday: APK build + signing (key backed up twice), release-apk.sh, real-phone tests, real install screenshots.
 
 ## Blocked on the owner (tomorrow)
 - Cloudflare API token (deploy, D1, model test). Workers Paid plan ($5/month).
