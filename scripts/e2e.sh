@@ -27,8 +27,9 @@ cd "$ROOT/api"
 rm -rf .wrangler/state
 npx wrangler d1 migrations apply gohar-ai --local --config wrangler.local.jsonc >/dev/null 2>&1
 npx wrangler d1 execute gohar-ai --local --config wrangler.local.jsonc --file .wrangler-seed/sql/all-books.sql >/dev/null 2>&1
-# The test model's similarity scores are lower than the real one's.
-npx wrangler d1 execute gohar-ai --local --config wrangler.local.jsonc --command "INSERT OR REPLACE INTO config (key, value) VALUES ('search_low','0.1')" >/dev/null 2>&1
+# The test model's similarity scores are lower than the real one's. The one-time budget (default $0)
+# pays for making the demo books searchable; with the test model it costs nothing real.
+npx wrangler d1 execute gohar-ai --local --config wrangler.local.jsonc --command "INSERT OR REPLACE INTO config (key, value) VALUES ('search_low','0.1'), ('one_time_budget_usd','1')" >/dev/null 2>&1
 setsid npx wrangler dev --config wrangler.local.jsonc --port $API_PORT --ip 127.0.0.1 >"$TMP/api.log" 2>&1 &
 API_PID=$!
 for i in $(seq 1 60); do curl -sf "http://127.0.0.1:$API_PORT/health" >/dev/null && break; sleep 1; done

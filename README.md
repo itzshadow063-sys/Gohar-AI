@@ -1,0 +1,32 @@
+# Gohar AI
+
+Study helper for Gohar Publishers' books, for students, parents and teachers, in English, Urdu and Roman Urdu. There is one Expo app for the Android APK and the web app, a Cloudflare Worker API with D1 (database) and Workers AI, and a Python script that turns book PDFs into text.
+
+**Owner, start here:** [docs/OWNER_GUIDE.md](docs/OWNER_GUIDE.md) (plain language: what is built, what isn't verified yet, costs, plan).
+
+| Folder | What it is | Tests |
+|---|---|---|
+| `api/` | Cloudflare Worker: `/v1/catalog`, `/v1/chat` (streamed), `/v1/image`, `/v1/document`, `/v1/report`, `/v1/teacher/unlock`, `/v1/app-version`, `/admin` | `cd api && npx vitest run` |
+| `app/` | Expo (React Native + TypeScript) app for Android and web | `cd app && npx tsc --noEmit && npm test` |
+| `pipeline/` | Book script for Windows (PDF → page text, printed page numbers, chapters, exercise questions → SQL) | `cd pipeline && python -m pytest tests` |
+| `e2e/` | Browser test: class → subject → "page 63 question 2" → answer | `bash scripts/e2e.sh` |
+| `scripts/` | `deploy.sh`, `owner.mjs` (owner tools), `release-apk.sh`, `subset_icons.py`, `serve-web.mjs` | |
+| `site/download/` | Android download page (English and Urdu) | |
+| `docs/` | Owner guide, ARL notes | |
+
+## Answer order (cheapest first)
+0. Unsafe or rule-changing messages get a fixed reply.
+1. Small talk (the list is stored in the database) gets a fixed reply.
+2. "page 63 question 2" returns the saved answer.
+3. Shared answer memory: same book and language, matched by meaning, numbers must match exactly.
+4. Not in the book gets a fixed reply.
+5. Only then the model: at most 3 passages, the last 4 messages, about 250 words.
+
+Every AI call goes through `api/src/ai/runner.ts`, which enforces the **$2.95/day** hard cap (and a separate one-time budget for content made in advance).
+
+## Local development
+```
+cd api && pnpm install && npm run db:migrate:local && npm run dev   # local API, built-in fake model, no cost
+cd app && npm install && EXPO_PUBLIC_API_URL=http://127.0.0.1:8787 npx expo start
+```
+`api/wrangler.local.jsonc` is for local development only: it has no real AI and uses a local database.

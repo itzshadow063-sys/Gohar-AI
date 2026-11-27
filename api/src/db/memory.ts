@@ -1,7 +1,7 @@
 import type { Lang } from '../env';
 import { normalize } from '../text/normalize';
 import { numbersSignature } from '../text/numbers';
-import { cosine, quantize, unpack } from '../vectors';
+import { cosine, quantize, unpack, type PackedVec } from '../vectors';
 
 /**
  * Shared answer memory. Every answer the model writes for a self-contained
@@ -31,6 +31,50 @@ export interface MemoryKey {
 const USABLE = "status IN ('live','approved')";
 const MAX_CANDIDATES = 3000;
 
+/**
+ * Saved-answer vectors are kept in memory for 2 minutes per book, language and
+ * number pattern, so a busy book does not read thousands of rows for every
+ * question. Whether an answer is still usable (not reported or removed) is
+ * always checked in the database before it is shown.
+ */
+const VEC_TTL_MS = 120_000;
+const VEC_CACHE_MAX = 300;
+const vecCache = new Map<string, { at: number; rows: { id: number; vec: PackedVec }[] }>();
+
+function vecKey(key: MemoryKey, sig: string): string {
+  return [key.bookId, key.lang, key.model, key.textVersion, sig].join('|');
+}
+
+function forgetBook(bookId: string): void {
+  for (const k of vecCache.keys()) if (k.startsWith(`${bookId}|`)) vecCache.delete(k);
+}
+
+export function clearMemoryCache(): void {
+  vecCache.clear();
+}
+
+async function candidates(db: D1Database, key: MemoryKey, sig: string, now: number): Promise<{ id: number; vec: PackedVec }[]> {
+  const k = vecKey(key, sig);
+  const hit = vecCache.get(k);
+  if (hit && now - hit.at < VEC_TTL_MS) return hit.rows;
+  const { results } = await db
+    .prepare(
+      `SELECT id, embedding FROM answers
+       WHERE book_id = ?1 AND lang = ?2 AND numbers_sig = ?3 AND ${USABLE} AND embedding IS NOT NULL
+         AND book_text_version = ?4 AND (kind = 'exercise' OR model = ?5)
+       ORDER BY hits DESC LIMIT ${MAX_CANDIDATES}`,
+    )
+    .bind(key.bookId, key.lang, sig, key.textVersion, key.model)
+    .all<{ id: number; embedding: ArrayBuffer | number[] }>();
+  const rows = results.map((r) => ({ id: r.id, vec: unpack(r.embedding) }));
+  if (vecCache.size >= VEC_CACHE_MAX) {
+    const oldest = [...vecCache.entries()].sort((a, b) => a[1].at - b[1].at)[0];
+    if (oldest) vecCache.delete(oldest[0]);
+  }
+  vecCache.set(k, { at: now, rows });
+  return rows;
+}
+
 export function questionNorm(q: string): string {
   return normalize(q).replace(/\s+/g, ' ').trim();
 }
@@ -58,27 +102,23 @@ export async function findSaved(
   if (exact) return { ...exact, score: 1 };
 
   if (!queryVec) return null;
-  const { results } = await db
-    .prepare(
-      `SELECT id, embedding FROM answers
-       WHERE book_id = ?1 AND lang = ?2 AND numbers_sig = ?3 AND ${USABLE} AND embedding IS NOT NULL
-         AND book_text_version = ?4 AND (kind = 'exercise' OR model = ?5)
-       ORDER BY hits DESC LIMIT ${MAX_CANDIDATES}`,
-    )
-    .bind(key.bookId, key.lang, sig, key.textVersion, key.model)
-    .all<{ id: number; embedding: ArrayBuffer }>();
-
-  let best: { id: number; score: number } | null = null;
-  for (const r of results) {
-    const s = cosine(queryVec, unpack(r.embedding));
-    if (s >= threshold && (!best || s > best.score)) best = { id: r.id, score: s };
+  const scored: { id: number; score: number }[] = [];
+  for (const r of await candidates(db, key, sig, Date.now())) {
+    const s = cosine(queryVec, r.vec);
+    if (s >= threshold) scored.push({ id: r.id, score: s });
   }
-  if (!best) return null;
-  const row = await db
-    .prepare(`SELECT id, answer, question, kind FROM answers WHERE id = ? AND ${USABLE}`)
-    .bind(best.id)
-    .first<{ id: number; answer: string; question: string; kind: 'exercise' | 'chat' }>();
-  return row ? { ...row, score: best.score } : null;
+  if (!scored.length) return null;
+  const top = scored.sort((a, b) => b.score - a.score).slice(0, 5);
+  // Check in the database that the best matches are still usable (not reported or removed).
+  const { results: rows } = await db
+    .prepare(`SELECT id, answer, question, kind FROM answers WHERE id IN (${top.map(() => '?').join(',')}) AND ${USABLE}`)
+    .bind(...top.map((t) => t.id))
+    .all<{ id: number; answer: string; question: string; kind: 'exercise' | 'chat' }>();
+  for (const t of top) {
+    const row = rows.find((r) => r.id === t.id);
+    if (row) return { ...row, score: t.score };
+  }
+  return null;
 }
 
 export async function recordHit(db: D1Database, id: number, now = Date.now()): Promise<void> {
@@ -113,6 +153,7 @@ export async function saveChatAnswer(
       now,
     )
     .first<{ id: number }>();
+  if (row?.id) vecCache.delete(vecKey(key, numbersSignature(question)));
   return row?.id ?? null;
 }
 
@@ -188,6 +229,7 @@ export async function saveExerciseAnswer(
       now,
     )
     .first<{ id: number }>();
+  forgetBook(p.bookId);
   return row?.id ?? null;
 }
 
@@ -217,5 +259,6 @@ export async function clearBookMemory(db: D1Database, bookId: string, includeExe
     .prepare(`DELETE FROM answers WHERE book_id = ? ${includeExercise ? '' : "AND kind = 'chat'"}`)
     .bind(bookId)
     .run();
+  forgetBook(bookId);
   return r.meta.changes;
 }

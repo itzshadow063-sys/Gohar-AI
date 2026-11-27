@@ -27,6 +27,12 @@ Working notes so work can resume after a break. Owner-facing summary is in docs/
    (one approval, then build here for free) or use Expo's cloud build (owner logs in to expo.dev).
    Android config checked with `expo prebuild`: only the INTERNET permission, armeabi-v7a + arm64-v8a, minified release.
 
+## Overnight (1:20 AM wake-up)
+- All tests re-run: API 173, pipeline 16, app 7, e2e 3 pass.
+- Saved-answer vectors cached per book for 2 minutes (usable status always re-checked in the database).
+- Windows steps for the book script: pipeline/README.md. ARL notes: docs/ARL.md. Repo map: README.md.
+- e2e setup sets a $1 test one-time budget (the real one stays $0 until the owner approves).
+
 ## Preview for the owner
 - https://claude.ai/artifact/X98DVqJBMf7Ju4uiNvSbfo (screenshots of every screen/state, Friday night)
 

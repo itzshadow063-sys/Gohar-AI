@@ -91,3 +91,16 @@ describe('shared answer memory', () => {
     expect((await findExercise(db(), 'demo-c5-science', 1, 63, '3', ['en', 'ur']))).toBeNull();
   });
 });
+
+describe('memory under load', () => {
+  it('a new answer is found right away on the same server, and a reported one is never shown from the cache', async () => {
+    const k: MemoryKey = { bookId: 'demo-c5-science', lang: 'en', model: 'model-c', textVersion: 1 };
+    const q1 = 'Explain how roots hold the plant in the soil';
+    expect(await findSaved(db(), k, 'roots hold plant soil explain how', vec('roots hold plant soil explain how'), 0.9)).toBeNull(); // fills the cache
+    const id = (await saveChatAnswer(db(), k, q1, 'Roots spread out and grip the soil.', vec(q1)))!;
+    const para = 'How do roots hold the plant in the soil, explain';
+    expect((await findSaved(db(), k, para, vec(para), 0.9))?.id).toBe(id);
+    await markReported(db(), id);
+    expect(await findSaved(db(), k, para, vec(para), 0.9)).toBeNull();
+  });
+});

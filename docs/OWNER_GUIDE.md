@@ -55,7 +55,7 @@ Everything below was tested on my side with **demo books I wrote for testing** (
 
 **Saturday**
 1. Deploy the server and an empty web app (`scripts/deploy.sh`).
-2. On your PC: install Python, then `py gohar_books.py inspect` on one English and one Urdu PDF. Check that the text reads correctly, then run the whole folder (`catalog` → check `books.csv` in Excel → `extract` → `report` → `sql`). Upload the text, then make the books searchable (`owner.mjs embed all`).
+2. On your PC: install Python, then `py gohar_books.py inspect` on one English and one Urdu PDF. Check that the text reads correctly, then run the whole folder (`catalog` → check `books.csv` in Excel → `extract` → `report` → `sql`). Upload the text. Then, once you approve a small one-time budget (about $0.05 for all books), make the books searchable (`owner.mjs embed all`). Windows steps are in `pipeline/README.md`.
 3. Fill the 20 real questions in `scripts/model-test-questions.json`, run `owner.mjs model-test --yes`, read the report together and pick the model.
 4. With your approval of the one-time budget: make the exercise answers in advance.
 5. **Web app live**, and send Gohar the link for the QR popup (they only change the popup link).
