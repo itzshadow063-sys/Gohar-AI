@@ -1,0 +1,17 @@
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
+
+/**
+ * Where the API lives. Set EXPO_PUBLIC_API_URL when building
+ * (e.g. https://gohar-ai-api.<account>.workers.dev). No secrets here: the app holds none.
+ */
+function apiUrl(): string {
+  const fromEnv = process.env.EXPO_PUBLIC_API_URL;
+  const fromConfig = (Constants.expoConfig?.extra as { apiUrl?: string } | undefined)?.apiUrl;
+  const url = fromEnv || fromConfig || (Platform.OS === 'android' ? 'http://10.0.2.2:8787' : 'http://localhost:8787');
+  return url.replace(/\/$/, '');
+}
+
+export const API_URL = apiUrl();
+export const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
+export const PLATFORM: 'android' | 'web' = Platform.OS === 'android' ? 'android' : 'web';
