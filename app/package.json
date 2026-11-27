@@ -37,7 +37,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "node --test tests/*.test.mts",
     "build:web": "expo export --platform web --output-dir dist && python ../scripts/subset_icons.py"
   },
   "private": true

@@ -40,9 +40,27 @@ export function imageCostUsd(prices: Prices, model: string, width: number, heigh
  */
 export const EMBED_HEADROOM_USD = 0.05;
 
-export async function reserve(db: D1Database, capUsd: number, usd: number, now = Date.now(), headroomUsd = 0): Promise<boolean> {
-  const day = pkDay(now);
-  const cap = toMicro(Math.min(capUsd, HARD_MAX_DAILY_USD) + Math.min(Math.max(headroomUsd, 0), EMBED_HEADROOM_USD));
+/**
+ * Work made once in advance (answers, documents, pictures, search data) is paid
+ * from a separate ONE-TIME budget that the owner approves and sets
+ * (config one_time_budget_usd, default 0). It never uses the students' daily budget.
+ */
+export const ONE_TIME = 'one-time';
+export const HARD_MAX_ONE_TIME_USD = 50;
+
+export interface Ledger {
+  key: string;
+  capUsd: number;
+}
+
+function ledgerCap(ledger: Ledger | undefined, capUsd: number, headroomUsd: number): number {
+  if (ledger) return toMicro(Math.min(ledger.capUsd, HARD_MAX_ONE_TIME_USD));
+  return toMicro(Math.min(capUsd, HARD_MAX_DAILY_USD) + Math.min(Math.max(headroomUsd, 0), EMBED_HEADROOM_USD));
+}
+
+export async function reserve(db: D1Database, capUsd: number, usd: number, now = Date.now(), headroomUsd = 0, ledger?: Ledger): Promise<boolean> {
+  const day = ledger?.key ?? pkDay(now);
+  const cap = ledgerCap(ledger, capUsd, headroomUsd);
   const amount = toMicro(usd);
   if (amount <= 0) return true;
   const [, upd] = await db.batch([
@@ -59,13 +77,18 @@ export async function reserve(db: D1Database, capUsd: number, usd: number, now =
  * (reserved - actual). If the call cost more than reserved, the difference is
  * added (this can only happen when a provider reports more tokens than allowed).
  */
-export async function settle(db: D1Database, reservedUsd: number, actualUsd: number, now = Date.now()): Promise<void> {
+export async function settle(db: D1Database, reservedUsd: number, actualUsd: number, now = Date.now(), ledger?: Ledger): Promise<void> {
   const delta = toMicro(actualUsd) - toMicro(reservedUsd);
   if (delta === 0) return;
   await db
     .prepare('UPDATE spend_daily SET micro_usd = MAX(0, micro_usd + ?1) WHERE day = ?2')
-    .bind(delta, pkDay(now))
+    .bind(delta, ledger?.key ?? pkDay(now))
     .run();
+}
+
+export async function oneTimeSpent(db: D1Database): Promise<number> {
+  const row = await db.prepare('SELECT micro_usd FROM spend_daily WHERE day = ?').bind(ONE_TIME).first<{ micro_usd: number }>();
+  return (row?.micro_usd ?? 0) / MICRO;
 }
 
 export async function spentToday(db: D1Database, now = Date.now()): Promise<number> {

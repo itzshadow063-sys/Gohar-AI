@@ -84,7 +84,7 @@ async function cmdEmbed() {
     for (;;) {
       const r = await call('/admin/embed', { bookId: id, batch: 50 });
       if (r.code === 'limit') {
-        console.log(`${id}: daily AI limit reached. Run again tomorrow.`);
+        console.log(`${id}: the one-time budget is used up. After you approve more, raise it with: node scripts/owner.mjs config one_time_budget_usd <dollars>`);
         return;
       }
       total += r.done;
@@ -108,8 +108,11 @@ async function cmdPregenerate() {
   }
   const each = EST[kind][lang === 'ur' ? 'ur' : 'en'];
   console.log(per.map(([id, n]) => `  ${id}: ${n}`).join('\n'));
+  const st = await call('/admin/stats?days=1');
+  const left = Math.max(0, st.one_time_budget_usd - st.one_time_spent_usd);
   console.log(`\n${missing} ${kind} to make. Estimated cost: about ${usd(missing * each)} (one time).`);
-  console.log('Everything still counts towards the $2.95 daily limit, so a big job may take more than one day.');
+  console.log(`One-time budget: ${usd(st.one_time_budget_usd)} approved, ${usd(st.one_time_spent_usd)} used, ${usd(left)} left.`);
+  console.log("This never uses the students' daily budget. To allow it: node scripts/owner.mjs config one_time_budget_usd <dollars>");
   if (!flag('yes')) {
     console.log('\nNothing was made. Run again with --yes to start.');
     return;
@@ -120,7 +123,7 @@ async function cmdPregenerate() {
       const made = (r.made ?? []).length;
       process.stdout.write(`${id}: +${made}${r.remaining !== undefined ? `, ${r.remaining} left` : ''}\n`);
       if (r.code === 'limit') {
-        console.log('Daily AI limit reached. Run the same command tomorrow to continue.');
+        console.log('The one-time budget is used up. Raise it (after approving the cost) and run the same command again; it continues where it stopped.');
         return;
       }
       if (!made || r.remaining === 0 || r.remainingApprox === 0) break;

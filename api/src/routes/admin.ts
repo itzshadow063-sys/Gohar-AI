@@ -6,7 +6,7 @@ import { clearConfigCache, HARD_MAX_DAILY_USD } from '../config';
 import { clearBookCache, getBook } from '../db/books';
 import { clearBookMemory, reviewAnswer, saveExerciseAnswer } from '../db/memory';
 import { clearSearchCache, pagePassages, searchBook } from '../db/search';
-import { MICRO, spentToday } from '../db/spend';
+import { HARD_MAX_ONE_TIME_USD, MICRO, ONE_TIME, oneTimeSpent, spentToday } from '../db/spend';
 import { FREE_STEPS } from '../db/stats';
 import type { Lang } from '../env';
 import { HttpError, json, readJson, str } from '../http';
@@ -74,16 +74,18 @@ export async function adminRoute(c: ReqCtx, path: string): Promise<Response> {
   }
   if (m === 'POST' && path === '/admin/config') return setConfig(c);
   if (m === 'POST' && path === '/admin/smalltalk') return addSmallTalk(c);
-  if (m === 'POST' && path === '/admin/embed') return embedBook(c);
-  if (m === 'POST' && path === '/admin/pregenerate') return pregenerate(c);
-  if (m === 'POST' && path === '/admin/model-test') return modelTest(c);
+  // Work made in advance is paid from the one-time budget, never from the students' daily budget.
+  const oneTime: ReqCtx = { ...c, ledger: { key: ONE_TIME, capUsd: Math.min(c.cfg.one_time_budget_usd, HARD_MAX_ONE_TIME_USD) } };
+  if (m === 'POST' && path === '/admin/embed') return embedBook(oneTime);
+  if (m === 'POST' && path === '/admin/pregenerate') return pregenerate(oneTime);
+  if (m === 'POST' && path === '/admin/model-test') return modelTest(oneTime);
   throw new HttpError(404, 'not_found', 'Unknown admin path');
 }
 
 async function stats(c: ReqCtx, days: number): Promise<Response> {
   const [steps, spend, arl] = await c.db.batch([
     c.db.prepare('SELECT day, step, count FROM step_stats ORDER BY day DESC LIMIT ?').bind(days * 20),
-    c.db.prepare('SELECT day, micro_usd, calls FROM spend_daily ORDER BY day DESC LIMIT ?').bind(days),
+    c.db.prepare("SELECT day, micro_usd, calls FROM spend_daily WHERE day != 'one-time' ORDER BY day DESC LIMIT ?").bind(days),
     c.db.prepare('SELECT * FROM arl_stats ORDER BY day DESC LIMIT ?').bind(days),
   ]);
   const byDay: Record<string, { free: number; paid: number; steps: Record<string, number>; usd: number }> = {};
@@ -93,7 +95,10 @@ async function stats(c: ReqCtx, days: number): Promise<Response> {
     if ((FREE_STEPS as string[]).includes(r.step)) d.free += r.count;
     else if (r.step === 'model' || r.step === 'model_followup' || r.step === 'image_new' || r.step === 'document_new') d.paid += r.count;
   }
-  for (const r of (spend?.results ?? []) as { day: string; micro_usd: number }[]) (byDay[r.day] ??= { free: 0, paid: 0, steps: {}, usd: 0 }).usd = r.micro_usd / MICRO;
+  for (const r of (spend?.results ?? []) as { day: string; micro_usd: number }[]) {
+    if (r.day === ONE_TIME) continue;
+    (byDay[r.day] ??= { free: 0, paid: 0, steps: {}, usd: 0 }).usd = r.micro_usd / MICRO;
+  }
   const price = c.cfg.prices[c.cfg.chat_model]?.in ?? 0;
   const arlRows = ((arl?.results ?? []) as { day: string; calls: number; ok: number; fallbacks: number; original_input_tokens: number; sent_input_tokens: number }[]).map((r) => ({
     ...r,
@@ -103,6 +108,8 @@ async function stats(c: ReqCtx, days: number): Promise<Response> {
   return json({
     today_spent_usd: await spentToday(c.db),
     daily_cap_usd: Math.min(c.cfg.daily_cap_usd, HARD_MAX_DAILY_USD),
+    one_time_spent_usd: await oneTimeSpent(c.db),
+    one_time_budget_usd: Math.min(c.cfg.one_time_budget_usd, HARD_MAX_ONE_TIME_USD),
     arl_mode: c.cfg.arl_mode,
     chat_model: c.cfg.chat_model,
     days: byDay,
@@ -168,7 +175,7 @@ async function addTeacherCode(c: ReqCtx): Promise<Response> {
 
 const CONFIG_KEYS = new Set([
   'chat_model', 'backup_model', 'image_model', 'embed_model', 'daily_cap_usd', 'arl_mode', 'arl_timeout_ms', 'match_threshold',
-  'search_high', 'search_low', 'student_images_per_day', 'teacher_images_per_day', 'chat_per_minute', 'chat_per_day',
+  'one_time_budget_usd', 'search_high', 'search_low', 'student_images_per_day', 'teacher_images_per_day', 'chat_per_minute', 'chat_per_day',
   'ip_per_minute', 'max_answer_words', 'prices', 'app_version',
 ]);
 
@@ -177,6 +184,9 @@ async function setConfig(c: ReqCtx): Promise<Response> {
   if (!b.key || !CONFIG_KEYS.has(b.key)) throw new HttpError(400, 'bad_request', 'Unknown setting');
   if (b.key === 'daily_cap_usd' && !(typeof b.value === 'number' && b.value >= 0 && b.value <= HARD_MAX_DAILY_USD)) {
     throw new HttpError(400, 'bad_request', `daily_cap_usd must be between 0 and ${HARD_MAX_DAILY_USD}`);
+  }
+  if (b.key === 'one_time_budget_usd' && !(typeof b.value === 'number' && b.value >= 0 && b.value <= HARD_MAX_ONE_TIME_USD)) {
+    throw new HttpError(400, 'bad_request', `one_time_budget_usd must be between 0 and ${HARD_MAX_ONE_TIME_USD}`);
   }
   if (b.key === 'arl_mode' && !['off', 'shadow', 'active'].includes(String(b.value))) throw new HttpError(400, 'bad_request', 'arl_mode must be off, shadow or active');
   await c.db.prepare('INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)').bind(b.key, JSON.stringify(b.value)).run();
@@ -208,7 +218,7 @@ async function embedBook(c: ReqCtx): Promise<Response> {
       const vecs = await embedMany(c, results.map((r) => r.text.slice(0, 2000)));
       await c.db.batch(results.map((r, i) => c.db.prepare('UPDATE passages SET embedding = ? WHERE id = ?').bind(quantize(vecs[i]!), r.id)));
     } catch (e) {
-      if (e instanceof CapReached) return json({ ok: false, code: 'limit', message: 'Daily AI limit reached' }, 429);
+      if (e instanceof CapReached) return json({ ok: false, code: 'limit', message: 'One-time budget used up' }, 429);
       throw e;
     }
   }

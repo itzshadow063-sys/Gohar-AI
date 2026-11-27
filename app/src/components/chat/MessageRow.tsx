@@ -80,7 +80,7 @@ function DocCard({ doc }: { doc: DocBody }) {
         </View>
         <View style={{ flex: 1 }}>
           <AppText style={{ fontWeight: '600' }}>{doc.title}</AppText>
-          <AppText style={s.caption}>{`${doc.subtitle} · ${doc.sections.length} × ${doc.sections[0]?.heading ?? ''}`.slice(0, 90)}</AppText>
+          <AppText style={s.caption}>{doc.subtitle}</AppText>
         </View>
       </View>
       <View style={[s.cardActions, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>

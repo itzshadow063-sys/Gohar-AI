@@ -13,6 +13,8 @@ export interface Config {
   image_model: string;
   embed_model: string;
   daily_cap_usd: number;
+  /** One-time budget for work made in advance. Set by the owner after approving the cost. */
+  one_time_budget_usd: number;
   arl_mode: 'off' | 'shadow' | 'active';
   arl_timeout_ms: number;
   match_threshold: number;
@@ -34,6 +36,7 @@ export const DEFAULT_CONFIG: Config = {
   image_model: '@cf/black-forest-labs/flux-1-schnell',
   embed_model: '@cf/baai/bge-m3',
   daily_cap_usd: 2.95,
+  one_time_budget_usd: 0,
   arl_mode: 'shadow',
   arl_timeout_ms: 2500,
   match_threshold: 0.9,

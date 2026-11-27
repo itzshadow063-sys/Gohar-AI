@@ -69,6 +69,7 @@ const en = {
   wrongCode: (left: number) => (left > 0 ? `That code is not right. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'That code is not right.'),
   tooManyTries: (min: number) => `Too many tries. Please wait ${min} minutes.`,
   teacherUnlocked: 'Teacher mode is on.',
+  teacherExpired: 'Teacher mode has ended on this phone. Open the menu and enter your teacher code again.',
   about: 'About and privacy',
   aboutTitle: 'About Gohar AI',
   aboutBody:
@@ -164,6 +165,7 @@ const ur: Strings = {
   wrongCode: (left: number) => (left > 0 ? `یہ کوڈ درست نہیں۔ ${left} کوششیں باقی ہیں۔` : 'یہ کوڈ درست نہیں۔'),
   tooManyTries: (min: number) => `بہت زیادہ کوششیں۔ ${min} منٹ انتظار کریں۔`,
   teacherUnlocked: 'استاد موڈ چالو ہو گیا۔',
+  teacherExpired: 'اس فون پر استاد موڈ ختم ہو گیا ہے۔ مینو کھولیں اور اپنا استاد کوڈ دوبارہ درج کریں۔',
   about: 'تعارف اور رازداری',
   aboutTitle: 'گوہر اے آئی کا تعارف',
   aboutBody: 'گوہر اے آئی طلبہ، والدین اور اساتذہ کی گوہر پبلشرز کی کتابوں میں مدد کرتا ہے۔ یہ صرف آپ کی چنی ہوئی کتاب سے جواب دیتا ہے۔',

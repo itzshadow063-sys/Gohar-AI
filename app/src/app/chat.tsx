@@ -190,7 +190,7 @@ export default function ChatScreen() {
         onMake={(p) => {
           setPanel(null);
           atBottom.current = true;
-          void chat.makePicture(p, t.picture);
+          chat.makePicture(p, t.picture);
         }}
       />
       <PageQuestionSheet
@@ -208,7 +208,7 @@ export default function ChatScreen() {
         onPick={(c) => {
           const kind = chapterKind;
           setPanel(null);
-          if (kind) void chat.makeDocument(kind, c, kind === 'test' ? t.testPaper : kind === 'lesson_plan' ? t.lessonPlan : t.worksheet);
+          if (kind) chat.makeDocument(kind, c, kind === 'test' ? t.testPaper : kind === 'lesson_plan' ? t.lessonPlan : t.worksheet);
         }}
       />
       <TeacherSheet visible={panel === 'teacher'} onClose={() => setPanel(null)} />

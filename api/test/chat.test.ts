@@ -288,6 +288,8 @@ describe('catalog, version, teacher mode, pictures, documents', () => {
     const img = await SELF.fetch(`https://api.test/v1/image/${aj.id}`);
     expect(img.status).toBe(200);
     expect(img.headers.get('content-type')).toMatch(/^image\//);
+    const bytes = new Uint8Array(await img.arrayBuffer());
+    expect([...bytes.slice(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]); // real PNG bytes, not text
   });
 });
 
@@ -311,5 +313,31 @@ describe('owner tools', () => {
       body: JSON.stringify({ key: 'daily_cap_usd', value: 10 }),
     });
     expect(r.status).toBe(400);
+  });
+});
+
+describe('one-time budget for work made in advance', () => {
+  const admin = (path: string, body?: unknown) =>
+    SELF.fetch(`https://api.test${path}`, { method: body === undefined ? 'GET' : 'POST', headers: { authorization: 'Bearer dev-admin' }, body: body === undefined ? undefined : JSON.stringify(body) });
+
+  it('makes nothing until the owner sets a budget, and never touches the daily budget', async () => {
+    await env.DB.prepare('DELETE FROM spend_daily').run();
+    await env.DB.prepare("DELETE FROM answers WHERE book_id = 'demo-c5-science' AND kind = 'exercise' AND printed_page = 66").run();
+    const blocked = (await (await admin('/admin/pregenerate', { bookId: 'demo-c5-science', kind: 'answers', lang: 'en' })).json()) as { ok: boolean; code?: string };
+    expect(blocked).toMatchObject({ ok: false, code: 'limit' });
+
+    await admin('/admin/config', { key: 'one_time_budget_usd', value: 1 });
+    clearConfigCache();
+    const r = (await (await admin('/admin/pregenerate', { bookId: 'demo-c5-science', kind: 'answers', lang: 'en', limit: 5 })).json()) as { ok: boolean; made: unknown[] };
+    expect(r.ok).toBe(true);
+    expect(r.made.length).toBeGreaterThan(0);
+    const stats = (await (await admin('/admin/stats')).json()) as { today_spent_usd: number; one_time_spent_usd: number };
+    expect(stats.today_spent_usd).toBe(0);
+    expect(stats.one_time_spent_usd).toBeGreaterThan(0);
+    expect((await chat('page 66 question 2')).source).toBe('page_question');
+  });
+
+  it('refuses a one-time budget above $50', async () => {
+    expect((await admin('/admin/config', { key: 'one_time_budget_usd', value: 500 })).status).toBe(400);
   });
 });

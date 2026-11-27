@@ -1,5 +1,5 @@
 import type { Config } from '../config';
-import { chatCostUsd, EMBED_HEADROOM_USD, embedCostUsd, imageCostUsd, reserve, settle } from '../db/spend';
+import { chatCostUsd, EMBED_HEADROOM_USD, embedCostUsd, imageCostUsd, reserve, settle, type Ledger } from '../db/spend';
 import type { Env } from '../env';
 import { estimateTokens } from '../text/normalize';
 import { pkDay } from '../time';
@@ -20,6 +20,8 @@ export interface RunCtx {
   ai: AiClient;
   cfg: Config;
   waitUntil(p: Promise<unknown>): void;
+  /** Set for work made in advance: paid from the one-time budget instead of the daily one. */
+  ledger?: Ledger;
 }
 
 let fakeSingleton: FakeAiClient | null = null;
@@ -46,12 +48,12 @@ function inTokens(messages: ChatMsg[]): number {
 export async function embedOne(rc: RunCtx, text: string): Promise<Float32Array | null> {
   const t = estimateTokens(text);
   const cost = embedCostUsd(rc.cfg.prices, rc.cfg.embed_model, t);
-  if (!(await reserve(rc.db, rc.cfg.daily_cap_usd, cost, Date.now(), EMBED_HEADROOM_USD))) return null;
+  if (!(await reserve(rc.db, rc.cfg.daily_cap_usd, cost, Date.now(), EMBED_HEADROOM_USD, rc.ledger))) return null;
   try {
     const [v] = await rc.ai.embed(rc.cfg.embed_model, [text.slice(0, 2000)]);
     return v ? unit(v) : null;
   } catch {
-    await settle(rc.db, cost, 0);
+    await settle(rc.db, cost, 0, Date.now(), rc.ledger);
     return null;
   }
 }
@@ -59,11 +61,11 @@ export async function embedOne(rc: RunCtx, text: string): Promise<Float32Array |
 export async function embedMany(rc: RunCtx, texts: string[]): Promise<number[][]> {
   const t = texts.reduce((n, x) => n + estimateTokens(x), 0);
   const cost = embedCostUsd(rc.cfg.prices, rc.cfg.embed_model, t);
-  if (!(await reserve(rc.db, rc.cfg.daily_cap_usd, cost))) throw new CapReached();
+  if (!(await reserve(rc.db, rc.cfg.daily_cap_usd, cost, Date.now(), 0, rc.ledger))) throw new CapReached();
   try {
     return await rc.ai.embed(rc.cfg.embed_model, texts);
   } catch (e) {
-    await settle(rc.db, cost, 0);
+    await settle(rc.db, cost, 0, Date.now(), rc.ledger);
     throw e;
   }
 }
@@ -175,20 +177,20 @@ export async function completeAnswer(
   const inEst = inTokens(messages);
   const models = modelOverride ? [modelOverride] : [cfg.chat_model, cfg.backup_model].filter((m, i, a) => a.indexOf(m) === i);
   const reserved = Math.max(...models.map((m) => chatCostUsd(cfg.prices, m, inEst, maxTokens)));
-  if (!(await reserve(db, cfg.daily_cap_usd, reserved))) throw new CapReached();
+  if (!(await reserve(db, cfg.daily_cap_usd, reserved, Date.now(), 0, rc.ledger))) throw new CapReached();
   let lastErr: unknown;
   for (const m of models) {
     try {
       const r = await rc.ai.chat(m, messages, maxTokens);
       const usage = r.usage ?? { inTokens: inEst, outTokens: estimateTokens(r.text), measured: false };
       const costUsd = chatCostUsd(cfg.prices, m, usage.inTokens, usage.outTokens);
-      await settle(db, reserved, costUsd);
+      await settle(db, reserved, costUsd, Date.now(), rc.ledger);
       return { text: r.text, model: m, usage, costUsd };
     } catch (e) {
       lastErr = e;
     }
   }
-  await settle(db, reserved, 0);
+  await settle(db, reserved, 0, Date.now(), rc.ledger);
   throw lastErr instanceof Error ? lastErr : new Error('model unavailable');
 }
 
@@ -198,12 +200,12 @@ export const IMAGE_SIZE = 1024;
 export async function makeImage(rc: RunCtx, prompt: string): Promise<{ bytes: Uint8Array; mime: string; costUsd: number }> {
   const { cfg, db } = rc;
   const cost = imageCostUsd(cfg.prices, cfg.image_model, IMAGE_SIZE, IMAGE_SIZE, IMAGE_STEPS);
-  if (!(await reserve(db, cfg.daily_cap_usd, cost))) throw new CapReached();
+  if (!(await reserve(db, cfg.daily_cap_usd, cost, Date.now(), 0, rc.ledger))) throw new CapReached();
   try {
     const img = await rc.ai.image(cfg.image_model, prompt, IMAGE_STEPS);
     return { ...img, costUsd: cost };
   } catch (e) {
-    await settle(db, cost, 0);
+    await settle(db, cost, 0, Date.now(), rc.ledger);
     throw e;
   }
 }

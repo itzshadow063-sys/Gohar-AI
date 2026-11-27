@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, streamChat, type DocKind } from './api';
+import { STRINGS } from './i18n';
 import { newId, storage, type ChatMessage, type ChatMeta } from './storage';
 import { useStore } from './store';
 
 const FLUSH_MS = 60;
 
 export function useChat() {
-  const { settings, setOffline, lang } = useStore();
+  const { settings, setOffline, lang, update } = useStore();
   const bookId = settings.bookId;
   const [chatId, setChatId] = useState(() => newId());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -113,61 +114,77 @@ export function useChat() {
     [bookId, runAnswer],
   );
 
+  /** Makes a picture or a teacher document into an existing assistant message. */
+  const runJob = useCallback(
+    async (assistantId: string, job: NonNullable<ChatMessage['job']>) => {
+      if (!bookId) return;
+      try {
+        if (job.type === 'picture') {
+          const r = await api.image({ bookId, prompt: job.prompt, uiLang: lang });
+          patch(assistantId, { status: 'done', image: { url: api.imageUrl(r.url) }, text: job.prompt });
+        } else {
+          const r = await api.document({ bookId, chapter: job.chapter.number, kind: job.kind, lang });
+          patch(assistantId, { status: 'done', document: r.document, text: r.document.title });
+        }
+        setOffline(false);
+      } catch (e) {
+        if (e instanceof ApiError && e.code === 'teacher_only') {
+          update({ teacherToken: null });
+          patch(assistantId, { status: 'done', source: 'blocked', text: STRINGS[lang].teacherExpired });
+        } else if (e instanceof ApiError && e.kind === 'http' && typeof e.body.message === 'string') {
+          patch(assistantId, { status: 'done', source: e.code === 'limit' || e.code === 'quota' ? 'limit' : 'blocked', text: e.body.message });
+        } else {
+          if (e instanceof ApiError && e.kind === 'offline') setOffline(true);
+          patch(assistantId, { status: 'error', error: e instanceof ApiError && e.kind === 'offline' ? 'offline' : 'server' });
+        }
+      }
+    },
+    [bookId, lang, patch, setOffline, update],
+  );
+
+  const startJob = useCallback(
+    (job: NonNullable<ChatMessage['job']>, userText: string) => {
+      if (!bookId || msgsRef.current.some((m) => m.status === 'streaming')) return;
+      const user: ChatMessage = { id: newId(), role: 'user', text: userText, status: 'done', createdAt: Date.now() };
+      const bot: ChatMessage = {
+        id: newId(),
+        role: 'assistant',
+        text: '',
+        status: 'streaming',
+        source: job.type,
+        question: job.type === 'picture' ? job.prompt : job.chapter.title,
+        job,
+        createdAt: Date.now(),
+      };
+      setMessages((l) => [...l, user, bot]);
+      void runJob(bot.id, job);
+    },
+    [bookId, runJob],
+  );
+
+  const makePicture = useCallback((prompt: string, label: string) => startJob({ type: 'picture', prompt }, `${label}: ${prompt}`), [startJob]);
+
+  const makeDocument = useCallback(
+    (kind: DocKind, chapter: { number: number; title: string }, label: string) => startJob({ type: 'document', kind, chapter }, `${label}: ${chapter.title}`),
+    [startJob],
+  );
+
   const retry = useCallback(
     (assistantId: string) => {
       const list = msgsRef.current;
       const idx = list.findIndex((m) => m.id === assistantId);
       const msg = list[idx];
-      if (!msg?.question || list.some((m) => m.status === 'streaming')) return;
-      if (msg.image || msg.document || msg.source === 'picture' || msg.source === 'document') return;
+      if (!msg || list.some((m) => m.status === 'streaming')) return;
+      if (msg.job) {
+        patch(assistantId, { text: '', status: 'streaming', error: undefined });
+        void runJob(assistantId, msg.job);
+        return;
+      }
+      if (!msg.question) return;
       patch(assistantId, { text: '', status: 'streaming', error: undefined, source: undefined, suggestions: undefined });
       void runAnswer(msg.question, assistantId, historyBefore(list.slice(0, Math.max(0, idx - 1))));
     },
-    [patch, runAnswer],
-  );
-
-  const makePicture = useCallback(
-    async (prompt: string, label: string) => {
-      if (!bookId || msgsRef.current.some((m) => m.status === 'streaming')) return;
-      const user: ChatMessage = { id: newId(), role: 'user', text: `${label}: ${prompt}`, status: 'done', createdAt: Date.now() };
-      const bot: ChatMessage = { id: newId(), role: 'assistant', text: '', status: 'streaming', source: 'picture', question: prompt, createdAt: Date.now() };
-      setMessages((l) => [...l, user, bot]);
-      try {
-        const r = await api.image({ bookId, prompt, uiLang: lang });
-        patch(bot.id, { status: 'done', image: { url: api.imageUrl(r.url) }, text: prompt });
-        setOffline(false);
-      } catch (e) {
-        if (e instanceof ApiError && e.kind === 'http' && typeof e.body.message === 'string') {
-          patch(bot.id, { status: 'done', source: e.code === 'limit' || e.code === 'quota' ? 'limit' : 'blocked', text: e.body.message });
-        } else {
-          if (e instanceof ApiError && e.kind === 'offline') setOffline(true);
-          patch(bot.id, { status: 'error', error: e instanceof ApiError && e.kind === 'offline' ? 'offline' : 'server' });
-        }
-      }
-    },
-    [bookId, lang, patch, setOffline],
-  );
-
-  const makeDocument = useCallback(
-    async (kind: DocKind, chapter: { number: number; title: string }, label: string) => {
-      if (!bookId || msgsRef.current.some((m) => m.status === 'streaming')) return;
-      const user: ChatMessage = { id: newId(), role: 'user', text: `${label}: ${chapter.title}`, status: 'done', createdAt: Date.now() };
-      const bot: ChatMessage = { id: newId(), role: 'assistant', text: '', status: 'streaming', source: 'document', question: chapter.title, createdAt: Date.now() };
-      setMessages((l) => [...l, user, bot]);
-      try {
-        const r = await api.document({ bookId, chapter: chapter.number, kind, lang });
-        patch(bot.id, { status: 'done', document: r.document, text: r.document.title });
-        setOffline(false);
-      } catch (e) {
-        if (e instanceof ApiError && e.kind === 'http' && typeof e.body.message === 'string' && e.code !== 'teacher_only') {
-          patch(bot.id, { status: 'done', source: e.code === 'limit' ? 'limit' : 'blocked', text: e.body.message });
-        } else {
-          if (e instanceof ApiError && e.kind === 'offline') setOffline(true);
-          patch(bot.id, { status: 'error', error: e instanceof ApiError && e.kind === 'offline' ? 'offline' : 'server' });
-        }
-      }
-    },
-    [bookId, lang, patch, setOffline],
+    [patch, runAnswer, runJob],
   );
 
   const newChat = useCallback(() => {

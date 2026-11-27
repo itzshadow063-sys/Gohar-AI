@@ -106,9 +106,11 @@ export async function imageRoute(c: ReqCtx): Promise<Response> {
 /** GET /v1/image/:id */
 export async function imageGetRoute(c: ReqCtx, id: string): Promise<Response> {
   if (!/^[a-z0-9]{8,64}$/i.test(id)) throw new HttpError(404, 'not_found', 'Not found');
-  const row = await c.db.prepare("SELECT mime, data FROM images WHERE id = ? AND status = 'live'").bind(id).first<{ mime: string; data: ArrayBuffer }>();
+  const row = await c.db.prepare("SELECT mime, data FROM images WHERE id = ? AND status = 'live'").bind(id).first<{ mime: string; data: ArrayBuffer | number[] }>();
   if (!row) throw new HttpError(404, 'not_found', 'Not found');
-  return new Response(row.data, { headers: { 'content-type': row.mime, 'cache-control': 'public, max-age=31536000, immutable' } });
+  // D1 can return a BLOB as an array of numbers: turn it back into bytes.
+  const bytes = row.data instanceof ArrayBuffer ? new Uint8Array(row.data) : Uint8Array.from(row.data);
+  return new Response(bytes, { headers: { 'content-type': row.mime, 'cache-control': 'public, max-age=31536000, immutable' } });
 }
 
 /** GET /v1/chapters?bookId= : chapter list for the teacher tools. */
