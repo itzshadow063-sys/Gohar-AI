@@ -11,7 +11,7 @@ import type { AiClient, ChatMsg, ChatStream, Usage } from './types';
  *          not-in-book marker when there is no passage
  */
 
-const DIM = 1024;
+const DIM = 4096; // larger than the real model so word collisions are rare in tests
 
 function hash(s: string): number {
   let h = 2166136261;
@@ -46,7 +46,8 @@ export class FakeAiClient implements AiClient {
 
   private answer(messages: ChatMsg[]): string {
     const sys = messages.find((m) => m.role === 'system')?.content ?? '';
-    const m = /\[p\. ?\d+\]\s*([^\n]+)/.exec(sys);
+    const passages = sys.split(/BOOK PASSAGES:|CHAPTER TEXT:/)[1] ?? '';
+    const m = /\[p\. ?\d+\]\s*([^\n]+)/.exec(passages);
     if (!m) return NOT_IN_BOOK_MARK;
     const first = m[1]!.split(/(?<=[.!?۔])\s/)[0] ?? m[1]!;
     if (sys.includes('Reply only with JSON')) {

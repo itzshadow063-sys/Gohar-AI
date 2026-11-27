@@ -53,10 +53,18 @@ export function clearSearchCache(bookId?: string): void {
   else CACHE.clear();
 }
 
-/** Builds a safe FTS5 query: each word quoted, joined with OR. */
+const FTS_STOP = new Set([
+  'the', 'and', 'for', 'with', 'what', 'who', 'whom', 'how', 'why', 'when', 'where', 'which', 'are', 'was', 'were', 'this', 'that',
+  'these', 'those', 'from', 'have', 'has', 'had', 'does', 'did', 'you', 'your', 'can', 'will', 'would', 'should', 'about', 'into',
+  'explain', 'tell', 'please', 'give', 'answer', 'question', 'page', 'book', 'chapter', 'kya', 'hai', 'hain', 'kaise', 'kyun', 'aur',
+  'mein', 'main', 'kia', 'hota', 'hoti', 'batao', 'samjhao', 'کیا', 'ہے', 'میں', 'کی', 'کا', 'کے', 'اور', 'سے', 'کو', 'یہ', 'وہ',
+  'ہیں', 'کیسے', 'کیوں', 'بتائیں',
+]);
+
+/** Builds a safe FTS5 query: each meaningful word quoted, joined with OR. */
 export function ftsQuery(text: string): string | null {
   const w = words(normalize(text))
-    .filter((x) => x.length >= 3 && !/^\d+$/.test(x))
+    .filter((x) => x.length >= 3 && !/^\d+$/.test(x) && !FTS_STOP.has(x))
     .slice(0, 12)
     .map((x) => `"${x.replace(/"/g, '')}"`);
   return w.length ? w.join(' OR ') : null;

@@ -35,16 +35,19 @@ export function unpack(blob: ArrayBuffer | Uint8Array | number[]): PackedVec {
   return { scale: view.getFloat32(0, true), q: new Int8Array(bytes.buffer, bytes.byteOffset + 4, bytes.byteLength - 4) };
 }
 
-/** Cosine similarity of a unit float vector with a packed (unit) vector. */
-export function cosine(query: Float32Array, p: PackedVec): number {
+/** Cosine similarity of a float vector with a packed vector (neither needs to be unit length). */
+export function cosine(query: ArrayLike<number>, p: PackedVec): number {
   const n = Math.min(query.length, p.q.length);
   let dot = 0;
   let norm = 0;
+  let qq = 0;
   for (let i = 0; i < n; i++) {
     const x = p.q[i]!;
-    dot += query[i]! * x;
+    const y = query[i]!;
+    dot += y * x;
     norm += x * x;
+    qq += y * y;
   }
-  if (norm === 0) return 0;
-  return dot / Math.sqrt(norm);
+  if (norm === 0 || qq === 0) return 0;
+  return dot / Math.sqrt(norm * qq);
 }

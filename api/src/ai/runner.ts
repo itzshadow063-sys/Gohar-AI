@@ -7,6 +7,7 @@ import { arlComplete, arlConfigured, arlStream, recordArl } from './arl';
 import { FakeAiClient } from './fake';
 import type { AiClient, ChatMsg, Usage } from './types';
 import { WorkersAiClient } from './workers';
+import { unit } from '../vectors';
 
 /**
  * Every paid AI call goes through here, so the daily spending cap is checked
@@ -48,7 +49,7 @@ export async function embedOne(rc: RunCtx, text: string): Promise<Float32Array |
   if (!(await reserve(rc.db, rc.cfg.daily_cap_usd, cost, Date.now(), EMBED_HEADROOM_USD))) return null;
   try {
     const [v] = await rc.ai.embed(rc.cfg.embed_model, [text.slice(0, 2000)]);
-    return v ? Float32Array.from(v) : null;
+    return v ? unit(v) : null;
   } catch {
     await settle(rc.db, cost, 0);
     return null;

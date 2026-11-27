@@ -311,7 +311,10 @@ function dedupe(ps: Passage[]): Passage[] {
 export async function answerMessage(rc: RunCtx, book: Book, input: ChatInput, _role: Role): Promise<Reply> {
   const { db, cfg } = rc;
   const message = input.message.trim();
-  const lang: Lang = detectLang(message) ?? (input.uiLang === 'ur' ? 'ur' : 'en');
+  const ref = parsePageRef(message);
+  const detected = detectLang(message);
+  // "page 63 question 2" has no language of its own: follow the app language.
+  const lang: Lang = !detected || (ref?.bare && detected === 'en') ? (input.uiLang === 'ur' ? 'ur' : 'en') : detected;
 
   // 0. Safety and rule-changing attempts: fixed replies, no model.
   const unsafe = unsafeKind(message);
@@ -337,7 +340,6 @@ export async function answerMessage(rc: RunCtx, book: Book, input: ChatInput, _r
   }
 
   // b. Page and question.
-  const ref = parsePageRef(message);
   let pageOnly: number | undefined;
   if (ref) {
     const r = await pageReply(rc, book, lang, input, ref);
