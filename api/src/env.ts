@@ -9,6 +9,8 @@ export interface Env {
   TOKEN_SECRET: string;
   ADMIN_TOKEN: string;
   ARL_KEY?: string;
+  /** R2 bucket with the Android APK files (optional). */
+  FILES?: R2Bucket;
   /** Development only: use the built-in fake model so the app works offline. */
   AI_FAKE?: string;
 }

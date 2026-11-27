@@ -16,6 +16,8 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Android APK files (too big for Pages). Create with: wrangler r2 bucket create gohar-ai-files
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "gohar-ai-files" }],
   "triggers": { "crons": ["15 19 * * *"] },
   "vars": {
     "ENVIRONMENT": "production",

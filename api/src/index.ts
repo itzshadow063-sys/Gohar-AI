@@ -8,6 +8,22 @@ import { makeCtx } from './routes/context';
 import { chaptersRoute, documentRoute, imageGetRoute, imageRoute } from './routes/media';
 import { appVersionRoute, catalogRoute, reportRoute, teacherUnlockRoute } from './routes/simple';
 
+/** GET /download/<name>.apk : the Android app, from the R2 bucket (key apk/<name>.apk). */
+async function downloadRoute(env: Env, name: string): Promise<Response> {
+  if (!env.FILES || !/^[\w.-]{1,80}\.apk$/.test(name)) throw new HttpError(404, 'not_found', 'Not found');
+  const obj = await env.FILES.get(`apk/${name}`);
+  if (!obj) throw new HttpError(404, 'not_found', 'Not found');
+  return new Response(obj.body, {
+    headers: {
+      'content-type': 'application/vnd.android.package-archive',
+      'content-disposition': `attachment; filename="${name}"`,
+      'content-length': String(obj.size),
+      'cache-control': 'public, max-age=3600',
+      etag: obj.httpEtag,
+    },
+  });
+}
+
 async function route(env: Env, req: Request, exec: ExecutionContext): Promise<Response> {
   const c = await makeCtx(env, req, exec);
   const path = c.url.pathname.replace(/\/+$/, '') || '/';
@@ -23,6 +39,7 @@ async function route(env: Env, req: Request, exec: ExecutionContext): Promise<Re
   if (m === 'POST' && path === '/v1/document') return documentRoute(c);
   if (m === 'POST' && path === '/v1/report') return reportRoute(c);
   if (m === 'POST' && path === '/v1/teacher/unlock') return teacherUnlockRoute(c);
+  if (m === 'GET' && path.startsWith('/download/')) return downloadRoute(env, path.slice('/download/'.length));
   if (path === '/admin' || path.startsWith('/admin/')) return adminRoute(c, path);
   throw new HttpError(404, 'not_found', 'Not found');
 }

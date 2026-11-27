@@ -20,3 +20,5 @@ coverage/
 test-results/
 playwright-report/
 .wrangler-seed/
+secrets/
+scripts/.owner.env
