@@ -38,7 +38,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build:web": "expo export --platform web"
+    "build:web": "expo export --platform web --output-dir dist && python ../scripts/subset_icons.py"
   },
   "private": true
 }

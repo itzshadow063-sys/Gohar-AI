@@ -19,3 +19,4 @@ credentials.json
 coverage/
 test-results/
 playwright-report/
+.wrangler-seed/

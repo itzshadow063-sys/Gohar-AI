@@ -83,8 +83,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    // Only the language is set. Direction is handled by each screen (same as on Android),
+    // so the browser must not flip the layout a second time.
     document.documentElement.lang = settings.uiLang;
-    document.documentElement.dir = settings.uiLang === 'ur' ? 'rtl' : 'ltr';
   }, [settings.uiLang]);
 
   useEffect(() => {

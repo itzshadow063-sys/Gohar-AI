@@ -1,6 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { NotoNastaliqUrdu_400Regular } from '@expo-google-fonts/noto-nastaliq-urdu/400Regular';
+import * as Font from 'expo-font';
 import type { ComponentProps, ReactNode } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isUrduText } from '../lib/i18n';
 import { useStore } from '../lib/store';
@@ -10,6 +12,14 @@ export type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export function Icon({ name, size = 22, color = colors.ink }: { name: IconName; size?: number; color?: string }) {
   return <Ionicons name={name} size={size} color={color} />;
+}
+
+let urduFontRequested = Platform.OS !== 'web';
+/** Web only: download the Nastaliq font the first time Urdu text appears. */
+function ensureUrduFont(): void {
+  if (urduFontRequested) return;
+  urduFontRequested = true;
+  void Font.loadAsync({ [fonts.urdu]: NotoNastaliqUrdu_400Regular }).catch(() => undefined);
 }
 
 /**
@@ -25,6 +35,7 @@ export function AppText({
   const { rtl } = useStore();
   const content = typeof children === 'string' ? children : '';
   const isUr = urdu ?? (content ? isUrduText(content) : rtl);
+  if (isUr) ensureUrduFont();
   const flat = StyleSheet.flatten([type.body, { color: colors.ink }, style]) as TextStyle;
   const urduStyle: TextStyle | null = isUr
     ? {

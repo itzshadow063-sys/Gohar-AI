@@ -21,29 +21,7 @@
     "ENVIRONMENT": "production",
     "ALLOWED_ORIGINS": "*",
     "ARL_URL": ""
-  },
+  }
   // Secrets (set with `wrangler secret put NAME`, never in this file):
   //   DEVICE_SALT, TOKEN_SECRET, ADMIN_TOKEN, ARL_KEY
-  "env": {
-    "dev": {
-      "vars": {
-        "ENVIRONMENT": "development",
-        "ALLOWED_ORIGINS": "*",
-        "ARL_URL": "",
-        "AI_FAKE": "1",
-        "DEVICE_SALT": "dev-salt-not-secret",
-        "TOKEN_SECRET": "dev-token-secret-not-secret",
-        "ADMIN_TOKEN": "dev-admin"
-      },
-      "ai": { "binding": "AI" },
-      "d1_databases": [
-        {
-          "binding": "DB",
-          "database_name": "gohar-ai",
-          "database_id": "00000000-0000-0000-0000-000000000000",
-          "migrations_dir": "migrations"
-        }
-      ]
-    }
-  }
 }

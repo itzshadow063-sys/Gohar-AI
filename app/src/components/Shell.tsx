@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../lib/store';
 import { colors, radius, space, TAP, type } from '../lib/theme';
+import { Logo } from './Logo';
 import { AppText, Banner, IconButton } from './ui';
 
 /** English / اردو switch, always reachable on the choose screens. */
@@ -35,7 +36,9 @@ export function ChooseShell({ title, hint, back, children, testID }: { title: st
         {back ? (
           <IconButton testID="back" name={rtl ? 'arrow-forward' : 'arrow-back'} label={t.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/class'))} />
         ) : (
-          <View style={{ width: TAP }} />
+          <View style={{ width: TAP, alignItems: 'center' }}>
+            <Logo size={32} showName={false} />
+          </View>
         )}
         <View style={{ flex: 1 }} />
         <LangToggle />
@@ -53,7 +56,7 @@ export function ChooseShell({ title, hint, back, children, testID }: { title: st
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   top: { height: TAP + space.md, alignItems: 'center', paddingHorizontal: space.sm },
-  lang: { minHeight: TAP, minWidth: TAP + 24, paddingHorizontal: space.md, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  lang: { minHeight: TAP - 8, minWidth: TAP + 24, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: space.lg, maxWidth: 720, width: '100%', alignSelf: 'center' },
   title: { marginTop: space.sm, marginBottom: space.xs },
   hint: { color: colors.muted, marginBottom: space.md },

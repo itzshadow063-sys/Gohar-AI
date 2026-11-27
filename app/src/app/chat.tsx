@@ -19,6 +19,7 @@ export default function ChatScreen() {
   const info = findBook(settings.bookId);
   const chat = useChat();
   const [text, setText] = useState('');
+  const [inputH, setInputH] = useState(TAP);
   const [panel, setPanel] = useState<Panel>(null);
   const [drawer, setDrawer] = useState(false);
   const listRef = useRef<FlatList<ChatMessage>>(null);
@@ -151,9 +152,11 @@ export default function ChatScreen() {
               placeholder={t.placeholder}
               placeholderTextColor={colors.muted}
               multiline
+              numberOfLines={1}
+              onContentSizeChange={(e) => setInputH(Math.min(132, Math.max(TAP, Math.ceil(e.nativeEvent.contentSize.height))))}
               maxLength={1000}
               maxFontSizeMultiplier={1.6}
-              style={[s.input, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}
+              style={[s.input, { height: inputH, textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}
               onKeyPress={(e) => {
                 // Enter sends on web; Shift+Enter makes a new line.
                 const ne = e.nativeEvent as unknown as { key: string; shiftKey?: boolean };
@@ -173,7 +176,7 @@ export default function ChatScreen() {
               onPress={() => send()}
               style={[s.send, { backgroundColor: canSend ? colors.accent : colors.surfaceStrong }]}
             >
-              <Icon name={rtl ? 'arrow-back' : 'arrow-up'} size={22} color={canSend ? colors.onAccent : colors.muted} />
+              <Icon name="arrow-up" size={22} color={canSend ? colors.onAccent : colors.muted} />
             </Pressable>
           </View>
           <AppText style={s.disclaimer}>{t.disclaimer}</AppText>
@@ -265,8 +268,8 @@ const s = StyleSheet.create({
   suggestions: { flexWrap: 'wrap', gap: space.sm },
   suggestion: { minHeight: TAP, alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line },
   composerWrap: { paddingHorizontal: space.md, paddingTop: space.sm, maxWidth: 760, width: '100%', alignSelf: 'center' },
-  composer: { alignItems: 'flex-end', gap: space.xs, borderWidth: 1, borderColor: colors.line, borderRadius: radius.xl, paddingHorizontal: space.xs, paddingVertical: space.xs, backgroundColor: colors.bg },
-  input: { flex: 1, minHeight: TAP, maxHeight: 132, fontSize: 17, color: colors.ink, paddingHorizontal: space.sm, paddingTop: 12, paddingBottom: 12 },
+  composer: { alignItems: 'center', gap: space.xs, borderWidth: 1, borderColor: colors.line, borderRadius: radius.xl, paddingHorizontal: space.xs, paddingVertical: space.xs, backgroundColor: colors.bg },
+  input: { flex: 1, minHeight: TAP, maxHeight: 132, fontSize: 17, lineHeight: 24, color: colors.ink, paddingHorizontal: space.sm, paddingTop: 12, paddingBottom: 12 },
   send: { width: TAP - 4, height: TAP - 4, borderRadius: (TAP - 4) / 2, alignItems: 'center', justifyContent: 'center', margin: 2 },
   disclaimer: { fontSize: 12, lineHeight: 18, color: colors.muted, textAlign: 'center', paddingTop: space.sm },
 });

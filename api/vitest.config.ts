@@ -6,7 +6,7 @@ export default defineConfig(async () => {
   return {
     plugins: [
       cloudflareTest({
-        wrangler: { configPath: './wrangler.jsonc', environment: 'dev' },
+        wrangler: { configPath: './wrangler.local.jsonc' },
         remoteBindings: false, // tests use the built-in fake model, never the real one
         miniflare: {
           bindings: { TEST_MIGRATIONS: migrations },

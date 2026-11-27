@@ -1,0 +1,21 @@
+{
+  // LOCAL DEVELOPMENT AND TESTS ONLY: no real AI (uses the built-in fake model), local database.
+  // Production uses wrangler.jsonc.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gohar-ai-api-local",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "gohar-ai", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  "vars": {
+    "ENVIRONMENT": "development",
+    "ALLOWED_ORIGINS": "*",
+    "ARL_URL": "",
+    "AI_FAKE": "1",
+    "DEVICE_SALT": "dev-salt-not-secret",
+    "TOKEN_SECRET": "dev-token-secret-not-secret",
+    "ADMIN_TOKEN": "dev-admin"
+  }
+}

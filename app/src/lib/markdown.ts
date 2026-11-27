@@ -68,7 +68,8 @@ export function parseMarkdown(text: string): Block[] {
   const blocks: Block[] = [];
   let para: string[] = [];
   const flush = () => {
-    if (para.length) blocks.push({ type: 'paragraph', inlines: parseInline(para.join(' ').trim()) });
+    // Single line breaks are kept: answers often use them on purpose (steps, poems, addresses).
+    if (para.length) blocks.push({ type: 'paragraph', inlines: parseInline(para.join('\n').trim()) });
     para = [];
   };
 

@@ -63,10 +63,11 @@ export function Drawer({
     <Modal visible={open} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]} onPress={onClose} accessibilityLabel={t.close} />
       <Animated.View
+        key={rtl ? 'rtl' : 'ltr'}
         testID="drawer"
         style={[
           s.panel,
-          { width, paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.md, transform: [{ translateX }] },
+          { width: w, paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.md, transform: [{ translateX }] },
           rtl ? { right: 0 } : { left: 0 },
         ]}
       >
