@@ -1,0 +1,391 @@
+import { CapReached, embedOne, streamAnswer, type RunCtx } from '../ai/runner';
+import type { Book, HistoryItem, Lang, Role } from '../env';
+import { findExercise, findSaved, recordHit, saveChatAnswer, saveExerciseAnswer, type MemoryKey } from '../db/memory';
+import { pagePassages, searchBook, type Passage } from '../db/search';
+import { logStep, type Step } from '../db/stats';
+import { isFollowUp, wantsDetail } from '../text/followup';
+import { detectLang } from '../text/normalize';
+import { lastPageInHistory, parsePageRef, type PageRef } from '../text/pageq';
+import { isJailbreak, unsafeKind } from '../text/safety';
+import { fillTemplate, matchSmallTalk } from '../text/smalltalk';
+import { buildMessages, cleanAnswer, looksNotInBook, maxTokensFor, NOT_IN_BOOK, systemPrompt } from './prompts';
+import { R } from './replies';
+
+/**
+ * ANSWER ORDER for every message, cheapest first.
+ *   0. safety        unsafe text / rule-changing attempts  -> fixed reply   (free)
+ *   a. small talk    "hello", "shukriya", "khuda hafiz"    -> fixed reply   (free)
+ *   b. page/question "page 63 question 2"                  -> saved answer  (free)
+ *   c. memory        same question asked before            -> saved answer  (free*)
+ *   d. book search   nothing in the book                   -> fixed reply   (free*)
+ *   e. model         small prompt: <=3 passages, last 4 messages
+ * (*) one embedding of the question: about $0.000001.
+ */
+
+export type Source = 'smalltalk' | 'page_question' | 'memory' | 'not_in_book' | 'blocked' | 'model' | 'limit' | 'rate' | 'clarify' | 'error';
+
+export interface FinalizeResult {
+  answerRef?: number;
+  /** Replace the streamed text with this (used when the model said "not in the book"). */
+  replaceText?: string;
+  source?: Source;
+}
+
+export interface Reply {
+  source: Source;
+  lang: Lang;
+  text?: string;
+  stream?: AsyncIterable<string>;
+  suggestions?: string[];
+  answerRef?: number;
+  finalize?: (shown: string) => Promise<FinalizeResult>;
+}
+
+export interface ChatInput {
+  message: string;
+  history: HistoryItem[];
+  uiLang: 'en' | 'ur';
+}
+
+// ---------- small-talk list (from the database, cached) ----------
+
+interface SmallTalkData {
+  at: number;
+  patterns: Map<string, string>;
+  replies: Map<string, string[]>; // `${intent}:${lang}`
+}
+let smallTalkCache: SmallTalkData | null = null;
+
+export function clearSmallTalkCache(): void {
+  smallTalkCache = null;
+}
+
+async function smallTalk(db: D1Database): Promise<SmallTalkData> {
+  if (smallTalkCache && Date.now() - smallTalkCache.at < 300_000) return smallTalkCache;
+  const [p, r] = await db.batch<{ pattern?: string; intent: string; lang?: string; reply?: string }>([
+    db.prepare('SELECT pattern, intent FROM smalltalk_patterns'),
+    db.prepare('SELECT intent, lang, reply FROM smalltalk_replies WHERE active = 1'),
+  ]);
+  const patterns = new Map<string, string>();
+  for (const row of p?.results ?? []) if (row.pattern) patterns.set(row.pattern, row.intent);
+  const replies = new Map<string, string[]>();
+  for (const row of r?.results ?? []) {
+    const k = `${row.intent}:${row.lang}`;
+    replies.set(k, [...(replies.get(k) ?? []), row.reply ?? '']);
+  }
+  smallTalkCache = { at: Date.now(), patterns, replies };
+  return smallTalkCache;
+}
+
+function pick<T>(xs: T[]): T | undefined {
+  return xs[Math.floor(Math.random() * xs.length)];
+}
+
+// ---------- helpers ----------
+
+function exerciseLangs(book: Book, lang: Lang): Lang[] {
+  const order: Lang[] = [];
+  // Language subjects: the answer must be in the book's own language.
+  if (book.subjectId === 'english' || book.subjectId === 'urdu') order.push(book.language);
+  order.push(lang);
+  if (lang === 'roman') order.push('ur');
+  order.push(book.language, 'en', 'ur');
+  return [...new Set(order)];
+}
+
+/** Holds back the first few characters so a "NOT_IN_BOOK" marker is never shown. */
+function gate(src: AsyncIterable<string>, onMarker: () => string): AsyncIterable<string> {
+  return (async function* () {
+    let head = '';
+    let open = false;
+    for await (const c of src) {
+      if (open) {
+        yield c;
+        continue;
+      }
+      head += c;
+      const t = head.trimStart().replace(/^[*_`"']+/, '');
+      if (t.length < NOT_IN_BOOK.length + 2 && NOT_IN_BOOK.startsWith(t.slice(0, NOT_IN_BOOK.length))) continue;
+      if (t.startsWith(NOT_IN_BOOK)) {
+        for await (const _ of src) {
+          /* drain */
+        }
+        yield onMarker();
+        return;
+      }
+      open = true;
+      yield head;
+    }
+    if (!open) {
+      const t = head.trim().replace(/^[*_`"']+/, '');
+      yield t.startsWith(NOT_IN_BOOK) || !t ? onMarker() : head;
+    }
+  })();
+}
+
+interface ModelJob {
+  passages: Passage[];
+  save: { kind: 'chat'; key: MemoryKey; vec: Float32Array | null } | { kind: 'exercise'; page: number; qno: string; question: string; vec: Float32Array | null } | null;
+  extra?: string;
+  header?: string;
+  step: Step;
+}
+
+async function modelReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, job: ModelJob): Promise<Reply> {
+  const words = rc.cfg.max_answer_words;
+  const detail = wantsDetail(input.message);
+  const maxTokens = maxTokensFor(lang, words, detail);
+  const system = systemPrompt(book, lang, job.passages, detail ? Math.round(words * 2.4) : words, job.extra);
+  const messages = buildMessages(system, input.history, input.message, rc.cfg.chat_model);
+
+  let res;
+  try {
+    res = await streamAnswer(rc, messages, maxTokens, input.message);
+  } catch (e) {
+    if (e instanceof CapReached) {
+      await logStep(rc.db, 'limit_reached');
+      return { source: 'limit', lang, text: R.limitReached(lang) };
+    }
+    await logStep(rc.db, 'error');
+    return { source: 'error', lang, text: R.serverError(lang) };
+  }
+  await logStep(rc.db, job.step);
+
+  let markerHit = false;
+  const prefix = job.header ? `**${job.header}**\n\n` : '';
+  const stream = (async function* () {
+    if (prefix) yield prefix;
+    yield* gate(res.chunks, () => {
+      markerHit = true;
+      return R.notInBook(book, lang);
+    });
+  })();
+
+  return {
+    source: 'model',
+    lang,
+    stream,
+    finalize: async (shown: string) => {
+      const answerText = cleanAnswer(shown.slice(prefix.length));
+      await res.finish(shown);
+      if (markerHit) return { source: 'not_in_book' };
+      if (looksNotInBook(answerText)) return { source: 'not_in_book', replaceText: R.notInBook(book, lang) };
+      if (answerText.length < 15) return {};
+      if (job.save?.kind === 'chat') {
+        const id = await saveChatAnswer(rc.db, job.save.key, input.message, answerText, job.save.vec);
+        return id ? { answerRef: id } : {};
+      }
+      if (job.save?.kind === 'exercise') {
+        const id = await saveExerciseAnswer(rc.db, {
+          bookId: book.id,
+          lang,
+          page: job.save.page,
+          qno: job.save.qno,
+          question: job.save.question,
+          answer: answerText,
+          model: rc.cfg.chat_model,
+          textVersion: book.textVersion,
+          vec: job.save.vec,
+        });
+        return id ? { answerRef: id } : {};
+      }
+      return {};
+    },
+  };
+}
+
+// ---------- step b: page and question ----------
+
+async function pageReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, ref: PageRef): Promise<Reply | null> {
+  const db = rc.db;
+  let page = ref.page;
+  const q = ref.question;
+
+  if (q && !page) {
+    page = lastPageInHistory(input.history);
+    if (!page && ref.chapter) {
+      const row = await db
+        .prepare('SELECT printed_page FROM questions WHERE book_id = ? AND chapter = ? AND number = ? ORDER BY printed_page LIMIT 1')
+        .bind(book.id, ref.chapter, q)
+        .first<{ printed_page: number }>();
+      page = row?.printed_page;
+    }
+    if (!page) {
+      await logStep(db, 'page_question');
+      return { source: 'clarify', lang, text: R.askWhichPage(q, lang) };
+    }
+  }
+  if (!page) return null;
+
+  const pageRow = await db
+    .prepare('SELECT p.chapter, c.title FROM pages p LEFT JOIN chapters c ON c.book_id = p.book_id AND c.number = p.chapter WHERE p.book_id = ? AND p.printed_page = ?')
+    .bind(book.id, page)
+    .first<{ chapter: number | null; title: string | null }>();
+
+  const onPage = async () =>
+    (
+      await db
+        .prepare('SELECT number FROM questions WHERE book_id = ? AND printed_page = ? ORDER BY CAST(number AS INTEGER), number')
+        .bind(book.id, page)
+        .all<{ number: string }>()
+    ).results.map((r) => r.number);
+
+  if (q) {
+    const saved = await findExercise(db, book.id, book.textVersion, page, q, exerciseLangs(book, lang));
+    if (saved) {
+      await Promise.all([recordHit(db, saved.id), logStep(db, 'page_question')]);
+      const shownLang = saved.lang as Lang;
+      return {
+        source: 'page_question',
+        lang: shownLang,
+        text: `**${R.exerciseHeader(page, q, shownLang)}**\n${saved.question}\n\n${saved.answer}`,
+        answerRef: saved.id,
+      };
+    }
+    const question = await db
+      .prepare('SELECT text, chapter FROM questions WHERE book_id = ? AND printed_page = ? AND number = ?')
+      .bind(book.id, page, q)
+      .first<{ text: string; chapter: number | null }>();
+    if (!question) {
+      if (!pageRow) {
+        await logStep(db, 'page_question');
+        return { source: 'clarify', lang, text: R.pageNotInBook(page, lang) };
+      }
+      const nums = await onPage();
+      await logStep(db, 'page_question');
+      const parts = nums.filter((n) => n.startsWith(q) && /^\d+$/.test(q) && n !== q && !/\d/.test(n.slice(q.length)));
+      if (parts.length) {
+        return {
+          source: 'clarify',
+          lang,
+          text: R.questionParts(page, q, parts.map((p) => p.slice(q.length)), lang),
+          suggestions: parts.slice(0, 6).map((n) => R.suggestion(page!, n, lang)),
+        };
+      }
+      return {
+        source: 'clarify',
+        lang,
+        text: R.questionNotOnPage(page, q, nums, lang),
+        suggestions: nums.slice(0, 6).map((n) => R.suggestion(page!, n, lang)),
+      };
+    }
+    // A real book question without a saved answer yet: write it once, save it for everyone.
+    const pagePs = await pagePassages(db, book.id, page);
+    const vec = await embedOne(rc, question.text);
+    const found = await searchBook(db, book.id, question.text, vec, 3);
+    const passages = dedupe([...pagePs.slice(0, 1), ...found.passages]).slice(0, 3);
+    return modelReply(rc, book, lang, { ...input, message: `${question.text}` }, {
+      passages,
+      save: { kind: 'exercise', page, qno: q, question: question.text, vec },
+      extra: `The student asks book question ${q} on page ${page}. Answer that question fully, like a model answer for the exercise.`,
+      header: `${R.exerciseHeader(page, q, lang)}`,
+      step: 'model',
+    });
+  }
+
+  // Page only.
+  if (!pageRow) {
+    await logStep(db, 'page_question');
+    return { source: 'clarify', lang, text: R.pageNotInBook(page, lang) };
+  }
+  if (ref.bare) {
+    const nums = await onPage();
+    await logStep(db, 'page_question');
+    return {
+      source: 'clarify',
+      lang,
+      text: R.questionsOnPage(page, nums, pageRow.title, lang),
+      suggestions: nums.slice(0, 6).map((n) => R.suggestion(page!, n, lang)),
+    };
+  }
+  return null; // "explain page 63": handled by the model with that page's text
+}
+
+function dedupe(ps: Passage[]): Passage[] {
+  const seen = new Set<number>();
+  return ps.filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
+}
+
+// ---------- the pipeline ----------
+
+export async function answerMessage(rc: RunCtx, book: Book, input: ChatInput, _role: Role): Promise<Reply> {
+  const { db, cfg } = rc;
+  const message = input.message.trim();
+  const lang: Lang = detectLang(message) ?? (input.uiLang === 'ur' ? 'ur' : 'en');
+
+  // 0. Safety and rule-changing attempts: fixed replies, no model.
+  const unsafe = unsafeKind(message);
+  if (unsafe === 'self_harm') {
+    await logStep(db, 'blocked');
+    return { source: 'blocked', lang, text: R.selfHarm(lang) };
+  }
+  if (unsafe || isJailbreak(message)) {
+    await logStep(db, 'blocked');
+    return { source: 'blocked', lang, text: R.offTopic(book, lang) };
+  }
+
+  // a. Small talk.
+  const st = await smallTalk(db);
+  const intent = matchSmallTalk(message, st.patterns);
+  if (intent) {
+    const options = st.replies.get(`${intent}:${lang}`) ?? st.replies.get(`${intent}:en`) ?? [];
+    const reply = pick(options);
+    if (reply) {
+      await logStep(db, 'smalltalk');
+      return { source: 'smalltalk', lang, text: fillTemplate(reply, { book: lang === 'ur' ? book.labelUr : book.labelEn }) };
+    }
+  }
+
+  // b. Page and question.
+  const ref = parsePageRef(message);
+  let pageOnly: number | undefined;
+  if (ref) {
+    const r = await pageReply(rc, book, lang, input, ref);
+    if (r) return r;
+    pageOnly = ref.page;
+  }
+
+  const followUp = isFollowUp(message, input.history.length > 0);
+  const key: MemoryKey = { bookId: book.id, lang, model: cfg.chat_model, textVersion: book.textVersion };
+
+  // c. Shared answer memory (self-contained questions only).
+  if (!followUp) {
+    const exact = await findSaved(db, key, message, null, cfg.match_threshold);
+    if (exact) {
+      await Promise.all([recordHit(db, exact.id), logStep(db, 'memory')]);
+      return { source: 'memory', lang, text: exact.answer, answerRef: exact.id };
+    }
+  }
+
+  const lastUser = [...input.history].reverse().find((h) => h.role === 'user')?.text ?? '';
+  const searchText = followUp ? `${lastUser} ${message}`.trim() : message;
+  const vec = await embedOne(rc, searchText);
+
+  if (!followUp && vec) {
+    const similar = await findSaved(db, key, message, vec, cfg.match_threshold);
+    if (similar) {
+      await Promise.all([recordHit(db, similar.id), logStep(db, 'memory')]);
+      return { source: 'memory', lang, text: similar.answer, answerRef: similar.id };
+    }
+  }
+
+  // d. Is it in the book at all?
+  let passages: Passage[];
+  if (pageOnly !== undefined) {
+    passages = await pagePassages(db, book.id, pageOnly);
+  } else {
+    const found = await searchBook(db, book.id, searchText, vec, 3);
+    if (found.best < cfg.search_low) {
+      await logStep(db, 'not_in_book');
+      return { source: 'not_in_book', lang, text: R.offTopic(book, lang) };
+    }
+    passages = found.passages.filter((p) => p.score >= cfg.search_low);
+  }
+
+  // e. The model, with a small prompt. Borderline matches are decided by the model under the strict rule.
+  return modelReply(rc, book, lang, input, {
+    passages,
+    save: followUp ? null : { kind: 'chat', key, vec: followUp ? null : vec },
+    step: followUp ? 'model_followup' : 'model',
+  });
+}

@@ -1,0 +1,65 @@
+{
+  "_note": "DEMO DATA ONLY, written for testing. Not Gohar book content. Replace with real books from the book pipeline.",
+  "books": [
+    {
+      "book": { "id": "demo-c5-science", "class_id": "5", "subject_id": "science", "syllabus": "", "syllabus_ur": "", "title_en": "Science 5 (Demo)", "title_ur": "سائنس 5 (نمونہ)", "language": "en" },
+      "chapters": [
+        { "number": 4, "title": "Plants and Their Food", "start_page": 61, "end_page": 64 },
+        { "number": 5, "title": "The Water Cycle", "start_page": 65, "end_page": 66 }
+      ],
+      "pages": [
+        { "printed_page": 61, "pdf_index": 67, "chapter": 4, "text": "Chapter 4: Plants and Their Food. Green plants make their own food. This process is called photosynthesis. Plants need sunlight, water and carbon dioxide to make food." },
+        { "printed_page": 62, "pdf_index": 68, "chapter": 4, "text": "Leaves contain a green substance called chlorophyll. Chlorophyll traps the energy of sunlight. Roots take in water from the soil. Tiny holes in leaves called stomata take in carbon dioxide from the air." },
+        { "printed_page": 63, "pdf_index": 69, "chapter": 4, "text": "Exercise. 1. What is photosynthesis? 2. Name the three things a plant needs to make food. 3. What is the job of chlorophyll? 4. Fill in the blank: Tiny holes in leaves are called ____." },
+        { "printed_page": 64, "pdf_index": 70, "chapter": 4, "text": "During photosynthesis plants give out oxygen. Animals and people breathe in this oxygen. A rectangular garden bed is 5 metres long and 3 metres wide. Its area is 15 square metres." },
+        { "printed_page": 65, "pdf_index": 71, "chapter": 5, "text": "Chapter 5: The Water Cycle. The sun heats water in rivers and seas. The water turns into water vapour. This is called evaporation. Water vapour rises and cools to form clouds. This is called condensation." },
+        { "printed_page": 66, "pdf_index": 72, "chapter": 5, "text": "Exercise. 1. What is evaporation? 2. What is condensation? 3. Draw and label the water cycle." }
+      ],
+      "questions": [
+        { "printed_page": 63, "number": "1", "chapter": 4, "text": "What is photosynthesis?" },
+        { "printed_page": 63, "number": "2", "chapter": 4, "text": "Name the three things a plant needs to make food." },
+        { "printed_page": 63, "number": "3", "chapter": 4, "text": "What is the job of chlorophyll?" },
+        { "printed_page": 63, "number": "4", "chapter": 4, "text": "Fill in the blank: Tiny holes in leaves are called ____." },
+        { "printed_page": 66, "number": "1", "chapter": 5, "text": "What is evaporation?" },
+        { "printed_page": 66, "number": "2", "chapter": 5, "text": "What is condensation?" },
+        { "printed_page": 66, "number": "3", "chapter": 5, "text": "Draw and label the water cycle." }
+      ],
+      "answers": [
+        { "printed_page": 63, "question_no": "1", "lang": "en", "question": "What is photosynthesis?", "answer": "Photosynthesis is the way green plants make their own food using sunlight, water and carbon dioxide." },
+        { "printed_page": 63, "question_no": "2", "lang": "en", "question": "Name the three things a plant needs to make food.", "answer": "A plant needs:\n- sunlight\n- water\n- carbon dioxide" },
+        { "printed_page": 63, "question_no": "2", "lang": "ur", "question": "پودے کو خوراک بنانے کے لیے کن تین چیزوں کی ضرورت ہوتی ہے؟", "answer": "پودے کو خوراک بنانے کے لیے یہ تین چیزیں چاہئیں:\n- سورج کی روشنی\n- پانی\n- کاربن ڈائی آکسائیڈ" },
+        { "printed_page": 66, "question_no": "1", "lang": "en", "question": "What is evaporation?", "answer": "Evaporation is when the sun heats water and it turns into water vapour." }
+      ]
+    },
+    {
+      "book": { "id": "demo-c5-urdu", "class_id": "5", "subject_id": "urdu", "syllabus": "", "syllabus_ur": "", "title_en": "Urdu 5 (Demo)", "title_ur": "اردو 5 (نمونہ)", "language": "ur" },
+      "chapters": [{ "number": 1, "title": "ہمارا پیارا وطن", "start_page": 10, "end_page": 11 }],
+      "pages": [
+        { "printed_page": 10, "pdf_index": 14, "chapter": 1, "text": "سبق 1: ہمارا پیارا وطن۔ پاکستان ہمارا پیارا وطن ہے۔ یہ 14 اگست 1947 کو آزاد ہوا۔ اس کا دارالحکومت اسلام آباد ہے۔" },
+        { "printed_page": 11, "pdf_index": 15, "chapter": 1, "text": "مشق۔ 1۔ پاکستان کب آزاد ہوا؟ 2۔ پاکستان کا دارالحکومت کون سا شہر ہے؟" }
+      ],
+      "questions": [
+        { "printed_page": 11, "number": "1", "chapter": 1, "text": "پاکستان کب آزاد ہوا؟" },
+        { "printed_page": 11, "number": "2", "chapter": 1, "text": "پاکستان کا دارالحکومت کون سا شہر ہے؟" }
+      ],
+      "answers": [
+        { "printed_page": 11, "question_no": "1", "lang": "ur", "question": "پاکستان کب آزاد ہوا؟", "answer": "پاکستان 14 اگست 1947 کو آزاد ہوا۔" },
+        { "printed_page": 11, "question_no": "2", "lang": "ur", "question": "پاکستان کا دارالحکومت کون سا شہر ہے؟", "answer": "پاکستان کا دارالحکومت اسلام آباد ہے۔" }
+      ]
+    },
+    {
+      "book": { "id": "demo-c6-science-punjab", "class_id": "6", "subject_id": "science", "syllabus": "Punjab", "syllabus_ur": "پنجاب", "title_en": "Science 6 Punjab (Demo)", "title_ur": "سائنس 6 پنجاب (نمونہ)", "language": "en" },
+      "chapters": [{ "number": 1, "title": "Cells", "start_page": 5, "end_page": 5 }],
+      "pages": [{ "printed_page": 5, "pdf_index": 9, "chapter": 1, "text": "Chapter 1: Cells. All living things are made of cells. A cell is the smallest unit of life." }],
+      "questions": [],
+      "answers": []
+    },
+    {
+      "book": { "id": "demo-c6-science-federal", "class_id": "6", "subject_id": "science", "syllabus": "Federal", "syllabus_ur": "وفاقی", "title_en": "Science 6 Federal (Demo)", "title_ur": "سائنس 6 وفاقی (نمونہ)", "language": "en" },
+      "chapters": [{ "number": 1, "title": "Living Things", "start_page": 7, "end_page": 7 }],
+      "pages": [{ "printed_page": 7, "pdf_index": 11, "chapter": 1, "text": "Chapter 1: Living Things. Living things grow, breathe, move and reproduce." }],
+      "questions": [],
+      "answers": []
+    }
+  ]
+}

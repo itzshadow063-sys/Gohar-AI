@@ -1,0 +1,85 @@
+export interface Prices {
+  [model: string]: { in?: number; out?: number; tile?: number; step?: number };
+}
+
+export interface AppVersionInfo {
+  android: { latest: string; minimum: string; url: string };
+  web: { latest: string };
+}
+
+export interface Config {
+  chat_model: string;
+  backup_model: string;
+  image_model: string;
+  embed_model: string;
+  daily_cap_usd: number;
+  arl_mode: 'off' | 'shadow' | 'active';
+  arl_timeout_ms: number;
+  match_threshold: number;
+  search_high: number;
+  search_low: number;
+  student_images_per_day: number;
+  teacher_images_per_day: number;
+  chat_per_minute: number;
+  chat_per_day: number;
+  ip_per_minute: number;
+  max_answer_words: number;
+  prices: Prices;
+  app_version: AppVersionInfo;
+}
+
+export const DEFAULT_CONFIG: Config = {
+  chat_model: '@cf/qwen/qwen3-30b-a3b-fp8',
+  backup_model: '@cf/google/gemma-4-26b-a4b-it',
+  image_model: '@cf/black-forest-labs/flux-1-schnell',
+  embed_model: '@cf/baai/bge-m3',
+  daily_cap_usd: 2.95,
+  arl_mode: 'shadow',
+  arl_timeout_ms: 2500,
+  match_threshold: 0.9,
+  search_high: 0.55,
+  search_low: 0.38,
+  student_images_per_day: 2,
+  teacher_images_per_day: 10,
+  chat_per_minute: 8,
+  chat_per_day: 200,
+  ip_per_minute: 300,
+  max_answer_words: 250,
+  prices: {
+    '@cf/qwen/qwen3-30b-a3b-fp8': { in: 0.051, out: 0.335 },
+    '@cf/google/gemma-4-26b-a4b-it': { in: 0.1, out: 0.3 },
+    '@cf/baai/bge-m3': { in: 0.012, out: 0 },
+    '@cf/black-forest-labs/flux-1-schnell': { tile: 0.000053, step: 0.00011 },
+  },
+  app_version: {
+    android: { latest: '1.0.0', minimum: '1.0.0', url: '' },
+    web: { latest: '1.0.0' },
+  },
+};
+
+/** The spending cap can never be set above this, whatever is in the database. */
+export const HARD_MAX_DAILY_USD = 2.95;
+
+let cache: { at: number; cfg: Config } | null = null;
+const TTL_MS = 60_000;
+
+export async function loadConfig(db: D1Database, now = Date.now()): Promise<Config> {
+  if (cache && now - cache.at < TTL_MS) return cache.cfg;
+  const cfg: Config = structuredClone(DEFAULT_CONFIG);
+  const { results } = await db.prepare('SELECT key, value FROM config').all<{ key: string; value: string }>();
+  for (const row of results) {
+    if (!(row.key in cfg)) continue;
+    try {
+      (cfg as unknown as Record<string, unknown>)[row.key] = JSON.parse(row.value);
+    } catch {
+      /* keep default for a broken value */
+    }
+  }
+  cfg.daily_cap_usd = Math.min(Number(cfg.daily_cap_usd) || 0, HARD_MAX_DAILY_USD);
+  cache = { at: now, cfg };
+  return cfg;
+}
+
+export function clearConfigCache(): void {
+  cache = null;
+}

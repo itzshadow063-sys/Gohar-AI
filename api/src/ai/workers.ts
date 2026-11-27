@@ -1,0 +1,47 @@
+import { sseToChunks, stripThink } from './stream';
+import type { AiClient, ChatMsg, ChatStream, Usage } from './types';
+
+type RawAi = { run(model: string, inputs: unknown, options?: unknown): Promise<unknown> };
+
+function readUsage(u: unknown): Usage | null {
+  const x = u as { prompt_tokens?: number; completion_tokens?: number } | undefined;
+  if (!x || (!x.prompt_tokens && !x.completion_tokens)) return null;
+  return { inTokens: x.prompt_tokens ?? 0, outTokens: x.completion_tokens ?? 0, measured: true };
+}
+
+/** Cloudflare Workers AI through the Worker's AI binding (no API key in code). */
+export class WorkersAiClient implements AiClient {
+  private ai: RawAi;
+  constructor(ai: Ai) {
+    this.ai = ai as unknown as RawAi;
+  }
+
+  async embed(model: string, texts: string[]): Promise<number[][]> {
+    const out = (await this.ai.run(model, { text: texts })) as { data?: number[][] };
+    if (!out?.data || out.data.length !== texts.length) throw new Error('embedding failed');
+    return out.data;
+  }
+
+  async chatStream(model: string, messages: ChatMsg[], maxTokens: number): Promise<ChatStream> {
+    const body = (await this.ai.run(model, { messages, max_tokens: maxTokens, stream: true, temperature: 0.3 })) as ReadableStream<Uint8Array>;
+    return sseToChunks(body);
+  }
+
+  async chat(model: string, messages: ChatMsg[], maxTokens: number): Promise<{ text: string; usage: Usage | null }> {
+    const out = (await this.ai.run(model, { messages, max_tokens: maxTokens, temperature: 0.3 })) as {
+      response?: string | object;
+      choices?: { message?: { content?: string } }[];
+      usage?: unknown;
+    };
+    const raw = typeof out.response === 'string' ? out.response : out.choices?.[0]?.message?.content ?? (out.response ? JSON.stringify(out.response) : '');
+    return { text: stripThink(raw ?? ''), usage: readUsage(out.usage) };
+  }
+
+  async image(model: string, prompt: string, steps: number): Promise<{ bytes: Uint8Array; mime: string }> {
+    const out = (await this.ai.run(model, { prompt, steps })) as { image?: string };
+    if (!out?.image) throw new Error('image failed');
+    const bytes = Uint8Array.from(atob(out.image), (c) => c.charCodeAt(0));
+    const mime = bytes[0] === 0x89 ? 'image/png' : 'image/jpeg';
+    return { bytes, mime };
+  }
+}
