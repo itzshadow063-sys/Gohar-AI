@@ -23,6 +23,12 @@ Working notes so work can resume after a break. Owner-facing summary is in docs/
 3. Books on the Windows PC -> pipeline -> upload SQL -> owner.mjs embed all.
 4. Model test (20 real questions), tune search_low / match_threshold, then pre-generate with approved one-time budget.
 5. Sunday: APK build + signing (key backed up twice), release-apk.sh, real-phone tests, real install screenshots.
+   The Android SDK downloads from dl.google.com, which this environment's network blocks: either allow that host
+   (one approval, then build here for free) or use Expo's cloud build (owner logs in to expo.dev).
+   Android config checked with `expo prebuild`: only the INTERNET permission, armeabi-v7a + arm64-v8a, minified release.
+
+## Preview for the owner
+- https://claude.ai/artifact/X98DVqJBMf7Ju4uiNvSbfo (screenshots of every screen/state, Friday night)
 
 ## Blocked on the owner (tomorrow)
 - Cloudflare API token (deploy, D1, model test). Workers Paid plan ($5/month).

@@ -81,8 +81,8 @@ export class FakeAiClient implements AiClient {
 
   async image(): Promise<{ bytes: Uint8Array; mime: string }> {
     this.calls.image++;
-    // 1x1 grey PNG
-    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==';
+    // small light-grey PNG (stand-in picture)
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGN8+eY9AymAiSTVoxpGNQwpDQCnOgLkcKq4igAAAABJRU5ErkJggg==';
     return { bytes: Uint8Array.from(atob(png), (c) => c.charCodeAt(0)), mime: 'image/png' };
   }
 }
