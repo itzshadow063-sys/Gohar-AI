@@ -14,13 +14,9 @@ export type Step =
   | 'model_followup'
   | 'limit_reached'
   | 'rate_limited'
-  | 'error'
-  | 'image_saved'
-  | 'image_new'
-  | 'document_saved'
-  | 'document_new';
+  | 'error';
 
-export const FREE_STEPS: Step[] = ['smalltalk', 'page_question', 'memory', 'not_in_book', 'blocked', 'image_saved', 'document_saved'];
+export const FREE_STEPS: Step[] = ['smalltalk', 'page_question', 'memory', 'not_in_book', 'blocked'];
 
 export async function logStep(db: D1Database, step: Step, now = Date.now()): Promise<void> {
   await db

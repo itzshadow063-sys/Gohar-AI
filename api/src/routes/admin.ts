@@ -1,5 +1,5 @@
-import { CapReached, completeAnswer, embedMany, makeImage } from '../ai/runner';
-import { isAdmin, teacherCodeHash } from '../auth';
+import { CapReached, completeAnswer, embedMany } from '../ai/runner';
+import { isAdmin } from '../auth';
 import { buildMessages, maxTokensFor, systemPrompt } from '../chat/prompts';
 import { clearSmallTalkCache } from '../chat/pipeline';
 import { clearConfigCache, HARD_MAX_DAILY_USD } from '../config';
@@ -13,7 +13,6 @@ import { HttpError, json, readJson, str } from '../http';
 import { detectLang, normalize } from '../text/normalize';
 import { quantize } from '../vectors';
 import type { ReqCtx } from './context';
-import { generateDocument, type DocKind } from './media';
 import { ADMIN_HTML } from './admin-page';
 
 /**
@@ -62,16 +61,6 @@ export async function adminRoute(c: ReqCtx, path: string): Promise<Response> {
     clearSearchCache(verMatch[1]);
     return json({ ok: true, removed: n });
   }
-  if (m === 'POST' && path === '/admin/teacher-codes') return addTeacherCode(c);
-  if (m === 'POST' && path === '/admin/teacher-codes/disable') {
-    const b = await readJson<{ code?: string }>(c.req);
-    const r = await c.db.prepare('UPDATE teacher_codes SET active = 0 WHERE code_hash = ?').bind(await teacherCodeHash(c.env, str(b.code, 'code', 4, 40))).run();
-    return json({ ok: r.meta.changes === 1 });
-  }
-  if (m === 'GET' && path === '/admin/teacher-codes') {
-    const { results } = await c.db.prepare('SELECT label, active, expires_at, uses, created_at FROM teacher_codes ORDER BY created_at DESC').all();
-    return json({ codes: results });
-  }
   if (m === 'POST' && path === '/admin/config') return setConfig(c);
   if (m === 'POST' && path === '/admin/smalltalk') return addSmallTalk(c);
   // Work made in advance is paid from the one-time budget, never from the students' daily budget.
@@ -93,7 +82,7 @@ async function stats(c: ReqCtx, days: number): Promise<Response> {
     const d = (byDay[r.day] ??= { free: 0, paid: 0, steps: {}, usd: 0 });
     d.steps[r.step] = r.count;
     if ((FREE_STEPS as string[]).includes(r.step)) d.free += r.count;
-    else if (r.step === 'model' || r.step === 'model_followup' || r.step === 'image_new' || r.step === 'document_new') d.paid += r.count;
+    else if (r.step === 'model' || r.step === 'model_followup') d.paid += r.count;
   }
   for (const r of (spend?.results ?? []) as { day: string; micro_usd: number }[]) {
     if (r.day === ONE_TIME) continue;
@@ -162,20 +151,9 @@ async function books(c: ReqCtx): Promise<Response> {
   return json({ books: results });
 }
 
-async function addTeacherCode(c: ReqCtx): Promise<Response> {
-  const b = await readJson<{ code?: string; label?: string; expiresAt?: string }>(c.req);
-  const code = str(b.code, 'code', 6, 40);
-  const expires = b.expiresAt ? Date.parse(b.expiresAt) : null;
-  await c.db
-    .prepare('INSERT OR REPLACE INTO teacher_codes (code_hash, label, active, expires_at, uses, created_at) VALUES (?, ?, 1, ?, 0, ?)')
-    .bind(await teacherCodeHash(c.env, code), (b.label ?? '').slice(0, 80), Number.isFinite(expires) ? expires : null, Date.now())
-    .run();
-  return json({ ok: true });
-}
-
 const CONFIG_KEYS = new Set([
-  'chat_model', 'backup_model', 'image_model', 'embed_model', 'daily_cap_usd', 'arl_mode', 'arl_timeout_ms', 'match_threshold',
-  'one_time_budget_usd', 'search_high', 'search_low', 'student_images_per_day', 'teacher_images_per_day', 'chat_per_minute', 'chat_per_day',
+  'chat_model', 'backup_model', 'embed_model', 'daily_cap_usd', 'arl_mode', 'arl_timeout_ms', 'match_threshold',
+  'one_time_budget_usd', 'search_high', 'search_low', 'chat_per_minute', 'chat_per_day',
   'ip_per_minute', 'max_answer_words', 'prices', 'app_version',
 ]);
 
@@ -230,8 +208,6 @@ async function embedBook(c: ReqCtx): Promise<Response> {
 /**
  * Makes content in advance, a few items per call (run repeatedly):
  *   kind 'answers'   : an answer for every exercise question without one
- *   kind 'documents' : worksheet, test, lesson plan per chapter
- *   kind 'pictures'  : one picture per chapter
  * dryRun: true only counts what is missing.
  */
 async function pregenerate(c: ReqCtx): Promise<Response> {
@@ -276,63 +252,7 @@ async function pregenerate(c: ReqCtx): Promise<Response> {
     return json({ ok: true, made, remainingApprox: Math.max(0, results.length - made.length) });
   }
 
-  if (b.kind === 'documents') {
-    const docLang = lang === 'ur' ? 'ur' : 'en';
-    const { results: chapters } = await c.db.prepare('SELECT number, title FROM chapters WHERE book_id = ? ORDER BY number').bind(book.id).all<{ number: number; title: string }>();
-    const kinds: DocKind[] = ['worksheet', 'test', 'lesson_plan'];
-    const missing: { number: number; title: string; kind: DocKind }[] = [];
-    for (const ch of chapters) {
-      for (const k of kinds) {
-        const has = await c.db.prepare('SELECT 1 FROM documents WHERE book_id = ? AND chapter = ? AND kind = ? AND lang = ?').bind(book.id, ch.number, k, docLang).first();
-        if (!has) missing.push({ ...ch, kind: k });
-      }
-    }
-    if (b.dryRun) return json({ ok: true, missing: missing.length });
-    const made: string[] = [];
-    for (const job of missing.slice(0, Math.min(limit, 5))) {
-      try {
-        const doc = await generateDocument(c, book, job, job.kind, docLang);
-        if (doc) {
-          await c.db
-            .prepare('INSERT OR REPLACE INTO documents (book_id, chapter, kind, lang, body, model, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-            .bind(book.id, job.number, job.kind, docLang, JSON.stringify(doc), c.cfg.chat_model, Date.now())
-            .run();
-          made.push(`${job.number}:${job.kind}`);
-        }
-      } catch (e) {
-        if (e instanceof CapReached) return json({ ok: false, code: 'limit', made });
-        throw e;
-      }
-    }
-    return json({ ok: true, made, remaining: missing.length - made.length });
-  }
-
-  if (b.kind === 'pictures') {
-    const { results: chapters } = await c.db
-      .prepare("SELECT c.number, c.title FROM chapters c WHERE c.book_id = ? AND NOT EXISTS (SELECT 1 FROM images i WHERE i.book_id = c.book_id AND i.chapter = c.number AND i.kind = 'chapter') ORDER BY c.number")
-      .bind(book.id)
-      .all<{ number: number; title: string }>();
-    if (b.dryRun) return json({ ok: true, missing: chapters.length });
-    const made: number[] = [];
-    for (const ch of chapters.slice(0, limit)) {
-      try {
-        const prompt = `${ch.title} (${book.labelEn})`;
-        const img = await makeImage(c, `Clear, friendly educational illustration for a school textbook chapter about: ${ch.title}. Simple shapes, soft colours, white background, suitable for children. No text, no letters.`);
-        const [vec] = await embedMany(c, [ch.title]);
-        const id = crypto.randomUUID().replace(/-/g, '');
-        await c.db
-          .prepare("INSERT INTO images (id, book_id, chapter, kind, prompt, prompt_norm, mime, data, embedding, created_at) VALUES (?, ?, ?, 'chapter', ?, ?, ?, ?, ?, ?)")
-          .bind(id, book.id, ch.number, prompt, normalize(ch.title), img.mime, img.bytes, vec ? quantize(vec) : null, Date.now())
-          .run();
-        made.push(ch.number);
-      } catch (e) {
-        if (e instanceof CapReached) return json({ ok: false, code: 'limit', made });
-        throw e;
-      }
-    }
-    return json({ ok: true, made, remaining: chapters.length - made.length });
-  }
-  throw new HttpError(400, 'bad_request', 'kind must be answers, documents or pictures');
+  throw new HttpError(400, 'bad_request', 'kind must be answers');
 }
 
 /**

@@ -1,4 +1,3 @@
-import { makeTeacherToken, teacherCodeHash } from '../auth';
 import { markReported } from '../db/memory';
 import { hit } from '../db/rate';
 import { HttpError, json, readJson, str } from '../http';
@@ -117,32 +116,4 @@ export async function reportRoute(c: ReqCtx): Promise<Response> {
     .run();
   if (answerRef) await markReported(c.db, answerRef);
   return json({ ok: true });
-}
-
-// ---------- POST /v1/teacher/unlock ----------
-
-const UNLOCK_TRIES_PER_HOUR = 5;
-
-/**
- * Teacher codes are made by the owner (see the owner guide). Each code is
- * stored only as a hash, can be switched off, and can have an end date.
- * A device gets 5 tries per hour.
- */
-export async function teacherUnlockRoute(c: ReqCtx): Promise<Response> {
-  const body = await readJson<{ code?: unknown }>(c.req);
-  const dev = await device(c);
-  const tries = await hit(c.db, `unlock:${dev.dKey}`, 3600, UNLOCK_TRIES_PER_HOUR);
-  if (!tries.ok) throw new HttpError(429, 'too_many_tries', 'Too many tries', { retryAfter: tries.retryAfter });
-  const code = str(body.code, 'code', 4, 40);
-  const hash = await teacherCodeHash(c.env, code);
-  const row = await c.db
-    .prepare('SELECT code_hash, expires_at FROM teacher_codes WHERE code_hash = ? AND active = 1')
-    .bind(hash)
-    .first<{ code_hash: string; expires_at: number | null }>();
-  if (!row || (row.expires_at && row.expires_at < Date.now())) {
-    throw new HttpError(401, 'wrong_code', 'Wrong code', { triesLeft: Math.max(0, UNLOCK_TRIES_PER_HOUR - tries.count) });
-  }
-  await c.db.prepare('UPDATE teacher_codes SET uses = uses + 1 WHERE code_hash = ?').bind(hash).run();
-  const token = await makeTeacherToken(c.env, dev.dKey);
-  return json({ ok: true, token, role: 'teacher' });
 }

@@ -1,4 +1,4 @@
-import { normalize, normalizeLight } from './normalize';
+import { normalize } from './normalize';
 
 /**
  * Attempts to change the assistant's rules or role. These always get the fixed
@@ -48,12 +48,4 @@ export function unsafeKind(message: string): UnsafeKind | null {
   if (SELF_HARM.some((re) => re.test(n))) return 'self_harm';
   if (UNSAFE.some((re) => re.test(n))) return 'unsafe';
   return null;
-}
-
-/** Extra words that are never allowed in a picture, even inside a book topic. */
-const IMAGE_BLOCK = /\b(blood|bloody|gore|gory|corpse|dead body|dead bodies|nude|naked|bikini|lingerie|sexy|gun|guns|pistol|rifle|bomb|explosion|kill|killing|weapon|weapons|knife|sword fight|war scene|horror|scary|demon|devil|real person|celebrity|photo of me|selfie)\b|(خون|لاش|بندوق|بم|ننگا)/;
-
-export function isUnsafeImagePrompt(prompt: string): boolean {
-  if (unsafeKind(prompt)) return true;
-  return IMAGE_BLOCK.test(normalizeLight(prompt));
 }

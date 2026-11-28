@@ -27,11 +27,6 @@ export function embedCostUsd(prices: Prices, model: string, tokens: number): num
   return (tokens * (p.in ?? 1)) / 1_000_000;
 }
 
-export function imageCostUsd(prices: Prices, model: string, width: number, height: number, steps: number): number {
-  const p = prices[model] ?? { tile: 0.01, step: 0.01 };
-  const tiles = Math.ceil(width / 512) * Math.ceil(height / 512);
-  return tiles * (p.tile ?? 0.01) + steps * (p.step ?? 0.01);
-}
 
 /**
  * Small extra room used ONLY for embeddings (about $0.000001 each), so that

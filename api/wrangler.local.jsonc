@@ -15,7 +15,6 @@
     "ARL_URL": "",
     "AI_FAKE": "1",
     "DEVICE_SALT": "dev-salt-not-secret",
-    "TOKEN_SECRET": "dev-token-secret-not-secret",
     "ADMIN_TOKEN": "dev-admin"
   }
 }

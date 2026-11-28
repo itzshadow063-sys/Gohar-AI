@@ -9,10 +9,8 @@
 //   node scripts/owner.mjs stats
 //   node scripts/owner.mjs books
 //   node scripts/owner.mjs embed all|<bookId>                       make the book searchable (about $0.01 per book)
-//   node scripts/owner.mjs pregenerate all|<bookId> --kind answers|documents|pictures [--lang en|ur] [--yes]
+//   node scripts/owner.mjs pregenerate all|<bookId> [--lang en|ur] [--yes]        answers for every exercise question
 //   node scripts/owner.mjs model-test [questions.json] [--yes]          compare the two models on 20 real book questions
-//   node scripts/owner.mjs teacher-code add <CODE> [label] [YYYY-MM-DD]
-//   node scripts/owner.mjs teacher-code off <CODE>
 //   node scripts/owner.mjs config <key> <json-value>                e.g. config arl_mode '"active"'
 //   node scripts/owner.mjs smalltalk <intent> <pattern> [reply] [lang]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -43,7 +41,7 @@ const opt = (name, def) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : def;
 };
-const positional = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--') && ['kind', 'lang'].includes(args[i - 1].slice(2))));
+const positional = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1] === '--lang'));
 
 async function call(path, body) {
   if (!API || !TOKEN) throw new Error('Set GOHAR_API and GOHAR_ADMIN_TOKEN (or scripts/.owner.env).');
@@ -74,8 +72,6 @@ async function bookIds(which) {
 // Rough cost per item, from the price list in the database (checked against the real spend afterwards).
 const EST = {
   answers: { en: 0.00025, ur: 0.0005 }, // one exercise answer (about 1,500 tokens in, 400-800 out)
-  documents: { en: 0.0012, ur: 0.0024 }, // one worksheet / test / lesson plan
-  pictures: { en: 0.00065, ur: 0.00065 }, // one 1024x1024 picture
 };
 
 async function cmdEmbed() {
@@ -95,9 +91,8 @@ async function cmdEmbed() {
 }
 
 async function cmdPregenerate() {
-  const kind = opt('kind', 'answers');
+  const kind = 'answers';
   const lang = opt('lang');
-  if (!['answers', 'documents', 'pictures'].includes(kind)) throw new Error('--kind must be answers, documents or pictures');
   const ids = await bookIds(positional[1]);
   let missing = 0;
   const per = [];
@@ -119,7 +114,7 @@ async function cmdPregenerate() {
   }
   for (const id of ids) {
     for (;;) {
-      const r = await call('/admin/pregenerate', { bookId: id, kind, lang, limit: kind === 'answers' ? 10 : 3 });
+      const r = await call('/admin/pregenerate', { bookId: id, kind, lang, limit: 10 });
       const made = (r.made ?? []).length;
       process.stdout.write(`${id}: +${made}${r.remaining !== undefined ? `, ${r.remaining} left` : ''}\n`);
       if (r.code === 'limit') {
@@ -208,13 +203,7 @@ async function main() {
   else if (cmd === 'embed') await cmdEmbed();
   else if (cmd === 'pregenerate') await cmdPregenerate();
   else if (cmd === 'model-test') await cmdModelTest();
-  else if (cmd === 'teacher-code' && positional[1] === 'add') {
-    await call('/admin/teacher-codes', { code: positional[2], label: positional[3] ?? '', expiresAt: positional[4] });
-    console.log('Teacher code added. It is stored only as a hash: keep your own copy.');
-  } else if (cmd === 'teacher-code' && positional[1] === 'off') {
-    const r = await call('/admin/teacher-codes/disable', { code: positional[2] });
-    console.log(r.ok ? 'Code switched off.' : 'Code not found.');
-  } else if (cmd === 'config') {
+  else if (cmd === 'config') {
     await call('/admin/config', { key: positional[1], value: JSON.parse(positional[2]) });
     console.log('Saved.');
   } else if (cmd === 'smalltalk') {

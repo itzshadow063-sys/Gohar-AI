@@ -10,14 +10,14 @@ Everything below was tested on my side with **demo books I wrote for testing** (
 |---|---|---|
 | **Server (API)** | Answers every message **cheapest first**: greetings, "page 63 question 2", saved answers, "not in your book" and blocked messages all cost nothing. Only new questions use AI. | Yes: 172 automatic checks pass |
 | **Spending limit** | AI spending stops at **$2.95 a day**, even if many students ask at once. The limit can't be set higher. Saved answers keep working after it's reached. | Yes |
-| **Per-phone limits** | 8 messages a minute and 200 a day per phone. Pictures: students 2 a day, teachers 10. | Yes |
+| **Per-phone limits** | 8 messages a minute and 200 a day per phone. | Yes |
 | **Shared answer memory** | Each new AI answer is saved once and reused for everyone with the same book. Kept separate per language. Numbers must match exactly, so radius 5 never gets the radius 7 answer. Follow-ups ("why?") are not shared. A reported answer is not reused until you check it. | Yes |
-| **Safety** | Rule-breaking messages ("ignore your instructions", "act as …"), off-topic and unsafe messages get a fixed reply. Self-harm messages get a caring reply that points to a trusted adult and 1122. Pictures must be about the book. | Yes |
-| **App: web and Android, one codebase** | Splash → class → subject (→ syllabus, only when a subject has two books) → chat. The chip at the top shows the book; tap it to change. Streaming answers, copy, report, suggestions, pictures, teacher worksheets / test papers / lesson plans, recent chats on the phone, English ↔ اردو with right-to-left layout and the Nastaliq font. | Web version checked on a small-phone screen. Not yet on a real Android phone. |
-| **Every state** | Loading, writing, no internet (banner with Try again), server error (Try again), daily limit, empty chat, new version, wrong teacher code. | Yes (web) |
+| **Safety** | Rule-breaking messages ("ignore your instructions", "act as …"), off-topic and unsafe messages get a fixed reply. Self-harm messages get a caring reply that points to a trusted adult and 1122. | Yes |
+| **App: web and Android, one codebase** | Splash → class → subject (→ syllabus, only when a subject has two books) → chat. The chip at the top shows the book; tap it to change. **Text only** (no pictures, no worksheets or other documents, no teacher mode). Streaming answers, copy, report, suggestions, a page-and-question button, recent chats on the phone, English ↔ اردو with right-to-left layout and the Nastaliq font. | Web version checked on a small-phone screen. Not yet on a real Android phone. |
+| **Every state** | Loading, writing, no internet (banner with Try again), server error (Try again), daily limit, empty chat, new version. | Yes (web) |
 | **End-to-end test** | A browser on a small-phone screen: class → subject → "page 63 question 2" → right answer in under 5 seconds. Also checks Urdu, off-topic, reopening straight into the chat, and offline + Try again. | Yes: 3 tests pass |
 | **Book script (Windows)** | Reads the PDFs on your PC and keeps text only. Finds the number **printed** on each page, the chapters and the numbered exercise questions. Uses OCR only for pages without readable text (old InPage Urdu). The PDFs never leave your PC. | Yes: 16 checks pass, including a generated test PDF. Not yet run on Gohar's books. |
-| **Owner page** | `…/admin` in a browser. Shows: today's spend; messages answered free vs by AI; most-used saved answers (approve or remove); reports; teacher codes; ARL check; settings. | Yes (local) |
+| **Owner page** | `…/admin` in a browser. Shows: today's spend; messages answered free vs by AI; most-used saved answers (approve or remove); reports; ARL check; settings. | Yes (local) |
 | **Download page** | English and Urdu install steps for the Android app, with a warning to download only from this page. | Yes (looks right). The step pictures are drawings; real phone screenshots are still to come. |
 
 ## 2. Not verified yet (be honest with Gohar about these)
@@ -39,17 +39,16 @@ Everything below was tested on my side with **demo books I wrote for testing** (
 
 **One-time costs (estimates; I'll show the real number before spending):**
 - Making every book searchable: about **$0.05** in total.
-- Answers made in advance for every exercise question, worksheets/tests/lesson plans per chapter, and one picture per chapter: roughly **$7–10** for 36 books. This has its own **one-time budget**, separate from the students' daily limit. It is **$0 until you approve an amount**, and can't go above $50.
+- Answers made in advance for every exercise question: roughly **$4–7** for 36 books. This has its own **one-time budget**, separate from the students' daily limit. It is **$0 until you approve an amount**, and can't go above $50.
 - 20-question model test: under **$0.05**.
 - If both small models write weak Urdu, I'll **ask you** before making the Urdu content with a stronger model.
 
 ## 4. What I need from you tomorrow (Saturday) morning
 
 1. **Cloudflare:** an account with the **Workers Paid plan ($5/month)**, plus an **API token** pasted into the secure form I show you (never in the chat). This is the main blocker.
-2. **GitHub:** create an empty **private** repository called `gohar-ai` on github.com and tell me. I'll save all the code there. (This cloud session can't create one.)
+2. **GitHub:** done: the code is at github.com/itzshadow063-sys/Gohar-AI. It is **public**; switch it to private (repo Settings → Danger Zone → Change visibility), then I'll upload the newest changes.
 3. **Your Windows PC:** open the Claude desktop app → Settings → Claude Code → Remote Control, and share the **books folder** and `D:\ARL technology`. Then I can run the book script with you and read ARL.
 4. **Logo file** (PNG, transparent background).
-5. **Teacher code rule.** The system already supports any number of codes. Each code can have a name (e.g. "Lahore schools") and an end date, and can be switched off at any time. Tell me: one code for all teachers, or one per school?
 
 ## 5. Plan
 
@@ -61,10 +60,9 @@ Everything below was tested on my side with **demo books I wrote for testing** (
 5. **Web app live**, and send Gohar the link for the QR popup (they only change the popup link).
 
 **Sunday**
-1. Pictures, worksheets/tests/lesson plans made in advance. Teacher codes.
-2. Build and **sign the Android APK**. Back up the signing key in **two places** (for example your Google Drive and a USB stick). If it's lost, existing users can't update.
-3. Upload the APK, publish the download page, take real install screenshots on a phone.
-4. Test on real phones: a cheap 2 GB Android phone and an iPhone in Safari.
+1. Build and **sign the Android APK**. Back up the signing key in **two places** (for example your Google Drive and a USB stick). If it's lost, existing users can't update.
+2. Upload the APK, publish the download page, take real install screenshots on a phone.
+3. Test on real phones: a cheap 2 GB Android phone and an iPhone in Safari.
 
 ## 6. Reminder: Google developer verification (2027)
 
@@ -75,6 +73,5 @@ Google is bringing in **developer verification for Android apps installed from o
 - **Owner page:** open `https://<api address>/admin` and paste the admin token (it's in `secrets/admin-token.txt` after deploying; keep it private).
 - **Command line** (I can run these for you):
   - `node scripts/owner.mjs stats`: today's spend, and messages answered free vs by AI.
-  - `node scripts/owner.mjs teacher-code add GOHAR-2026 "All teachers" 2027-06-30`: add a teacher code with an end date.
-  - `node scripts/owner.mjs pregenerate all --kind answers`: shows the cost first; nothing is made without `--yes`.
+  - `node scripts/owner.mjs pregenerate all`: shows the cost first; nothing is made without `--yes`.
   - `node scripts/owner.mjs config arl_mode '"active"'`: switch ARL on, only after the shadow check shows answers are unchanged.

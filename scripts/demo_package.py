@@ -37,7 +37,7 @@ html, body {{ height: 100%; margin: 0; background: #fff; }}
   font: 600 12px/26px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; }}
 #root {{ position: fixed; top: calc(26px + env(safe-area-inset-top, 0px)); left: 0; right: 0; bottom: 0; height: auto; }}
 </style>
-<div id="demo-bar">Demo with sample books · answers come from the sample book, not the AI · teacher code GOHAR-DEMO</div>
+<div id="demo-bar">Demo with sample books · answers come from the sample book, not the AI</div>
 <div id="root"></div>
 <script>
 // Where this page lives, so fonts and pictures load from next to it; then show the app's start screen.

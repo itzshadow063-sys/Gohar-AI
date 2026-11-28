@@ -37,7 +37,7 @@ export function fakeEmbed(text: string): number[] {
 export const NOT_IN_BOOK_MARK = 'NOT_IN_BOOK';
 
 export class FakeAiClient implements AiClient {
-  calls = { embed: 0, chat: 0, image: 0 };
+  calls = { embed: 0, chat: 0 };
 
   async embed(_model: string, texts: string[]): Promise<number[][]> {
     this.calls.embed++;
@@ -79,10 +79,4 @@ export class FakeAiClient implements AiClient {
     return { text, usage: s.usage() };
   }
 
-  async image(): Promise<{ bytes: Uint8Array; mime: string }> {
-    this.calls.image++;
-    // small light-grey PNG (stand-in picture)
-    const png = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGN8+eY9AymAiSTVoxpGNQwpDQCnOgLkcKq4igAAAABJRU5ErkJggg==';
-    return { bytes: Uint8Array.from(atob(png), (c) => c.charCodeAt(0)), mime: 'image/png' };
-  }
 }

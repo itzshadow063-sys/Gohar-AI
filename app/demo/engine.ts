@@ -6,14 +6,14 @@
  * Free questions are answered with the matching sentences from the sample book
  * (the live app uses the AI model for these).
  */
-import type { Catalog, DocBody, DocKind } from '../lib/apiTypes';
+import type { Catalog } from '../lib/apiTypes';
 import demo from './demo-books.json';
 import smalltalk from './smalltalk.json';
 import { isFollowUp } from './server/followup';
 import { detectLang, normalize, words } from './server/normalize';
 import { lastPageInHistory, parsePageRef } from './server/pageq';
 import { R } from './server/replies';
-import { isJailbreak, isUnsafeImagePrompt, unsafeKind } from './server/safety';
+import { isJailbreak, unsafeKind } from './server/safety';
 import { fillTemplate, matchSmallTalk } from './server/smalltalk';
 
 type Lang = 'en' | 'ur' | 'roman';
@@ -68,10 +68,6 @@ export function demoCatalog(): Catalog {
     sub.books.push({ id: b.book.id, syllabus: { en: b.book.syllabus, ur: b.book.syllabus_ur || b.book.syllabus }, title: { en: b.book.title_en, ur: b.book.title_ur }, language: b.book.language });
   }
   return out;
-}
-
-export function demoChapters(bookId: string): { number: number; title: string }[] {
-  return (findBook(bookId)?.chapters ?? []).map((c) => ({ number: c.number, title: c.title }));
 }
 
 export interface DemoReply {
@@ -164,53 +160,4 @@ export function demoAnswer(bookId: string, message: string, history: { role: str
   const intro = lang === 'ur' ? `آپ کی کتاب (صفحہ ${found.page}) میں لکھا ہے:` : lang === 'roman' ? `Aap ki kitab (page ${found.page}) mein likha hai:` : `Your book says (page ${found.page}):`;
   const note = lang === 'ur' ? '_(ڈیمو: اصل ایپ میں AI یہی بات آسان الفاظ میں سمجھاتا ہے۔)_' : '_(Demo: in the live app the AI explains this in simple words.)_';
   return { source: 'model', lang, text: `${intro}\n\n${found.sentences.map((s) => `- ${s}`).join('\n')}\n\n${note}` };
-}
-
-let picturesToday = 0;
-
-export function demoImage(bookId: string, prompt: string, uiLang: 'en' | 'ur'): { ok: true; url: string } | { ok: false; code: string; message: string } {
-  const b = findBook(bookId);
-  const lang: Lang = (detectLang(prompt) as Lang | null) ?? uiLang;
-  if (!b) return { ok: false, code: 'no_book', message: R.serverError(lang) };
-  const book = bookInfo(b);
-  if (isUnsafeImagePrompt(prompt)) return { ok: false, code: 'unsafe', message: lang === 'ur' ? 'یہ تصویر نہیں بنائی جا سکتی۔ اپنی کتاب کے کسی سبق کی تصویر مانگیں۔' : "I can't make that picture. Ask for a picture of a topic from your book." };
-  if (!bookSearch(b, prompt)) return { ok: false, code: 'off_topic', message: R.offTopic(book, lang) };
-  if (picturesToday >= 2) return { ok: false, code: 'quota', message: lang === 'ur' ? 'آج آپ 2 تصویریں بنا چکے ہیں۔ کل مزید بنا سکیں گے۔' : "You've made 2 pictures today. You can make more tomorrow." };
-  picturesToday++;
-  const safe = prompt.replace(/[<>&"]/g, '').slice(0, 60);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" fill="#EEF6F2"/><circle cx="256" cy="200" r="90" fill="#CDE7DC"/><path d="M256 290 C200 230 210 150 256 120 C302 150 312 230 256 290Z" fill="#0E6B4F"/><rect x="250" y="280" width="12" height="70" fill="#0E6B4F"/><text x="256" y="410" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#16191D">${safe}</text><text x="256" y="445" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#646C76">Sample picture (demo)</text></svg>`;
-  return { ok: true, url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` };
-}
-
-export function demoDocument(bookId: string, chapterNo: number, kind: DocKind, lang: 'en' | 'ur'): DocBody | null {
-  const b = findBook(bookId);
-  const ch = b?.chapters.find((c) => c.number === chapterNo);
-  if (!b || !ch) return null;
-  const book = bookInfo(b);
-  const qs = b.questions.filter((q) => q.chapter === chapterNo);
-  const answerFor = (q: { printed_page: number; number: string }) => b.answers.find((a) => a.printed_page === q.printed_page && a.question_no === q.number && a.lang === 'en')?.answer;
-  const kindName = kind === 'lesson_plan' ? 'Lesson plan' : kind === 'test' ? 'Test paper' : 'Worksheet';
-  if (kind === 'lesson_plan') {
-    return {
-      kind,
-      lang,
-      title: `${kindName}: ${ch.title}`,
-      subtitle: `${book.labelEn} · Chapter ${ch.number} (demo)`,
-      sections: [
-        { heading: 'Learning objectives', items: [{ text: `Students can explain the main idea of "${ch.title}".` }, { text: 'Students can answer the exercise questions in their own words.' }] },
-        { heading: 'Introduction (5 min)', items: [{ text: `Ask the class what they already know about ${ch.title.toLowerCase()}.` }] },
-        { heading: 'Teaching (15 min)', items: b.pages.filter((p) => p.chapter === chapterNo).slice(0, 3).map((p) => ({ text: `Read page ${p.printed_page} together and explain the key words.` })) },
-        { heading: 'Check for understanding (5 min)', items: qs.slice(0, 3).map((q) => ({ text: q.text })) },
-      ],
-    };
-  }
-  const items = qs.map((q) => ({ text: q.text, answer: answerFor(q) ?? 'See the book.', marks: kind === 'test' ? 2 : undefined }));
-  return {
-    kind,
-    lang,
-    title: `${kindName}: ${ch.title}`,
-    subtitle: `${book.labelEn} · Chapter ${ch.number} (demo)`,
-    totalMarks: kind === 'test' ? items.length * 2 : undefined,
-    sections: [{ heading: kind === 'test' ? 'Section A: Short questions' : 'Answer these questions', instructions: 'Write your answers in full sentences.', items }],
-  };
 }

@@ -2,7 +2,6 @@ import { env, SELF } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { getAi } from '../src/ai/runner';
 import type { FakeAiClient } from '../src/ai/fake';
-import { teacherCodeHash } from '../src/auth';
 import { clearConfigCache } from '../src/config';
 import { pkDay } from '../src/time';
 import { seedDemo } from './seed';
@@ -216,7 +215,7 @@ describe('answer order: free steps first', () => {
   });
 });
 
-describe('catalog, version, teacher mode, pictures, documents', () => {
+describe('catalog and app version', () => {
   it('catalog lists classes, subjects and syllabus choices', async () => {
     const res = await SELF.fetch('https://api.test/v1/catalog');
     const cat = (await res.json()) as { classes: { id: string; subjects: { id: string; books: unknown[] }[] }[] };
@@ -236,60 +235,14 @@ describe('catalog, version, teacher mode, pictures, documents', () => {
     const r2 = (await (await SELF.fetch('https://api.test/v1/app-version?platform=android&version=1.2.0')).json()) as { updateAvailable: boolean };
     expect(r2.updateAvailable).toBe(false);
   });
+});
 
-  it('teacher code: wrong code, right code, too many tries', async () => {
-    await env.DB.prepare('INSERT INTO teacher_codes (code_hash, label, created_at) VALUES (?, ?, ?)').bind(await teacherCodeHash(env, 'GOHAR-2026'), 'test', Date.now()).run();
-    const device = newDevice();
-    const tryCode = (code: string, d = device) =>
-      SELF.fetch('https://api.test/v1/teacher/unlock', { method: 'POST', headers: { 'x-device-id': d }, body: JSON.stringify({ code }) });
-    const wrong = await tryCode('WRONG1');
-    expect(wrong.status).toBe(401);
-    expect(((await wrong.json()) as { code: string }).code).toBe('wrong_code');
-    const ok = await tryCode('gohar 2026');
-    expect(ok.status).toBe(200);
-    const { token } = (await ok.json()) as { token: string };
-    expect(token).toContain('.');
-
-    // documents need teacher mode
-    const docReq = (t?: string, d = device) =>
-      SELF.fetch('https://api.test/v1/document', {
-        method: 'POST',
-        headers: { 'x-device-id': d, ...(t ? { authorization: `Bearer ${t}` } : {}) },
-        body: JSON.stringify({ bookId: 'demo-c5-science', chapter: 4, kind: 'worksheet' }),
-      });
-    expect((await docReq()).status).toBe(403);
-    expect((await docReq(token, newDevice())).status).toBe(403); // token only works on its own device
-    const doc = await docReq(token);
-    expect(doc.status).toBe(200);
-    const body = (await doc.json()) as { source: string; document: { sections: unknown[] } };
-    expect(body.source).toBe('new');
-    expect(body.document.sections.length).toBeGreaterThan(0);
-    expect(((await (await docReq(token)).json()) as { source: string }).source).toBe('saved');
-
-    const d2 = newDevice();
-    for (let i = 0; i < 5; i++) await tryCode('NOPE00', d2);
-    expect((await tryCode('GOHAR-2026', d2)).status).toBe(429);
-  });
-
-  it('pictures: unsafe and off-topic requests are refused, students get 2 a day, saved pictures are free', async () => {
-    const device = newDevice();
-    const ask = (prompt: string, d = device) =>
-      SELF.fetch('https://api.test/v1/image', { method: 'POST', headers: { 'x-device-id': d }, body: JSON.stringify({ bookId: 'demo-c5-science', prompt }) });
-    expect((await ask('a soldier with a gun')).status).toBe(422);
-    expect((await ask('a racing car on a track')).status).toBe(422);
-    const a = await ask('the water cycle with clouds and evaporation');
-    expect(a.status).toBe(200);
-    const aj = (await a.json()) as { id: string; source: string };
-    expect(aj.source).toBe('new');
-    const same = (await (await ask('the water cycle with clouds and evaporation')).json()) as { source: string };
-    expect(same.source).toBe('saved');
-    expect((await ask('green leaves with chlorophyll and sunlight')).status).toBe(200);
-    expect((await ask('plant roots taking water from soil')).status).toBe(429);
-    const img = await SELF.fetch(`https://api.test/v1/image/${aj.id}`);
-    expect(img.status).toBe(200);
-    expect(img.headers.get('content-type')).toMatch(/^image\//);
-    const bytes = new Uint8Array(await img.arrayBuffer());
-    expect([...bytes.slice(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]); // real PNG bytes, not text
+describe('text only: no pictures, documents or teacher codes', () => {
+  it('those addresses do not exist', async () => {
+    for (const [method, path] of [['POST', '/v1/image'], ['POST', '/v1/document'], ['POST', '/v1/teacher/unlock'], ['GET', '/v1/chapters']]) {
+      const r = await SELF.fetch(`https://api.test${path}`, { method, headers: { 'x-device-id': newDevice() }, body: method === 'POST' ? '{}' : undefined });
+      expect(r.status).toBe(404);
+    }
   });
 });
 

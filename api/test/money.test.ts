@@ -2,7 +2,7 @@ import { env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { HARD_MAX_DAILY_USD } from '../src/config';
 import { hit, peek, refund } from '../src/db/rate';
-import { capReached, chatCostUsd, EMBED_HEADROOM_USD, imageCostUsd, reserve, settle, spentToday } from '../src/db/spend';
+import { capReached, chatCostUsd, EMBED_HEADROOM_USD, reserve, settle, spentToday } from '../src/db/spend';
 import { pkDay, secondsToPkMidnight } from '../src/time';
 
 const db = () => env.DB;
@@ -14,7 +14,6 @@ describe('spending cap', () => {
     expect(chatCostUsd(prices, 'm', 1_000_000, 0)).toBeCloseTo(0.051);
     expect(chatCostUsd(prices, 'm', 1000, 500)).toBeCloseTo(0.000051 + 0.0001675, 9);
     expect(chatCostUsd({}, 'unknown', 1000, 1000)).toBeGreaterThan(0.001); // unknown model counts as expensive
-    expect(imageCostUsd({ f: { tile: 0.000053, step: 0.00011 } }, 'f', 1024, 1024, 4)).toBeCloseTo(4 * 0.000053 + 4 * 0.00011, 9);
   });
 
   it('reserves while under the cap and refuses above it', async () => {

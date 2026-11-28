@@ -71,6 +71,6 @@ This writes `out\sql\<book_id>.sql` (text only). These files are uploaded to the
 | You see | What it means | What to do |
 |---|---|---|
 | "No printed page numbers found" | the page numbers are images or unusual | check a few pages; send the report to Claude |
-| "No chapters found" | headings are not "Chapter 1 / Unit 1 / باب 1 / سبق 1" | worksheets need chapters; Claude can add them by hand |
+| "No chapters found" | headings are not "Chapter 1 / Unit 1 / باب 1 / سبق 1" | answers still work; tell Claude the heading word so chapters show correctly |
 | Very few questions found | the exercise heading uses other words | tell Claude the heading word used in the book |
 | "OCR failed" | Tesseract or its Urdu data is missing | redo setup step 4 |

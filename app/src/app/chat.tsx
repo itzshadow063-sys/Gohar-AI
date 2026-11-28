@@ -4,9 +4,8 @@ import { FlatList, KeyboardAvoidingView, Linking, Platform, Pressable, StyleShee
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Drawer } from '../components/chat/Drawer';
 import { MessageRow } from '../components/chat/MessageRow';
-import { AboutSheet, ChapterSheet, PageQuestionSheet, type Panel, PictureSheet, PlusSheet, ReportSheet, TeacherSheet } from '../components/chat/Sheets';
+import { AboutSheet, PageQuestionSheet, type Panel, ReportSheet } from '../components/chat/Sheets';
 import { AppText, Banner, Icon, IconButton, StateMessage } from '../components/ui';
-import type { DocKind } from '../lib/api';
 import type { ChatMessage, ChatMeta } from '../lib/storage';
 import { useStore } from '../lib/store';
 import { useChat } from '../lib/useChat';
@@ -58,12 +57,6 @@ export default function ChatScreen() {
     else store.reloadCatalog();
   };
 
-  const pickPanel = (p: Panel) => {
-    setPanel(null);
-    // let the first sheet close before opening the next one
-    setTimeout(() => setPanel(p), Platform.OS === 'web' ? 0 : 250);
-  };
-
   const openUpdate = () => {
     if (Platform.OS === 'web') {
       if (typeof window !== 'undefined') window.location.reload();
@@ -73,7 +66,6 @@ export default function ChatScreen() {
   const label = bookLabel(info);
   const name = bookName(info) || label;
   const empty = chat.messages.length === 0;
-  const chapterKind: DocKind | null = panel && typeof panel === 'object' && 'chapterFor' in panel ? panel.chapterFor : null;
   const reportMsg = panel && typeof panel === 'object' && 'report' in panel ? panel.report : null;
   const canSend = text.trim().length > 0 && !chat.busy;
 
@@ -114,7 +106,15 @@ export default function ChatScreen() {
                       }}
                     />
                     <Suggestion testID="suggest-page" icon="bookmark-outline" label={t.suggestPage} onPress={() => setPanel('pageq')} />
-                    <Suggestion testID="suggest-picture" icon="image-outline" label={t.suggestPicture} onPress={() => setPanel('picture')} />
+                    <Suggestion
+                      testID="suggest-summary"
+                      icon="reader-outline"
+                      label={t.suggestSummary}
+                      onPress={() => {
+                        setText(t.suggestSummaryText);
+                        inputRef.current?.focus();
+                      }}
+                    />
                   </View>
                 </>
               ) : catalogState === 'error' ? (
@@ -143,7 +143,7 @@ export default function ChatScreen() {
         {/* Composer */}
         <View style={[s.composerWrap, { paddingBottom: Math.max(insets.bottom, space.sm) }]}>
           <View style={[s.composer, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-            <IconButton testID="plus" name="add" label={t.more} onPress={() => setPanel('plus')} color={colors.inkSoft} />
+            <IconButton testID="pageq" name="bookmark-outline" label={t.goToPage} onPress={() => setPanel('pageq')} color={colors.inkSoft} />
             <TextInput
               ref={inputRef}
               testID="composer-input"
@@ -183,16 +183,6 @@ export default function ChatScreen() {
         </View>
       </KeyboardAvoidingView>
 
-      <PlusSheet visible={panel === 'plus'} onClose={() => setPanel(null)} onPick={pickPanel} />
-      <PictureSheet
-        visible={panel === 'picture'}
-        onClose={() => setPanel(null)}
-        onMake={(p) => {
-          setPanel(null);
-          atBottom.current = true;
-          chat.makePicture(p, t.picture);
-        }}
-      />
       <PageQuestionSheet
         visible={panel === 'pageq'}
         onClose={() => setPanel(null)}
@@ -201,17 +191,6 @@ export default function ChatScreen() {
           send(v);
         }}
       />
-      <ChapterSheet
-        kind={chapterKind}
-        bookId={settings.bookId}
-        onClose={() => setPanel(null)}
-        onPick={(c) => {
-          const kind = chapterKind;
-          setPanel(null);
-          if (kind) chat.makeDocument(kind, c, kind === 'test' ? t.testPaper : kind === 'lesson_plan' ? t.lessonPlan : t.worksheet);
-        }}
-      />
-      <TeacherSheet visible={panel === 'teacher'} onClose={() => setPanel(null)} />
       <AboutSheet visible={panel === 'about'} onClose={() => setPanel(null)} />
       <ReportSheet message={reportMsg} bookId={settings.bookId} onClose={() => setPanel(null)} />
 
@@ -233,10 +212,6 @@ export default function ChatScreen() {
         onChangeBook={() => {
           setDrawer(false);
           router.push('/class');
-        }}
-        onTeacher={() => {
-          setDrawer(false);
-          setTimeout(() => setPanel('teacher'), 200);
         }}
         onAbout={() => {
           setDrawer(false);

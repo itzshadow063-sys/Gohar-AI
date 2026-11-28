@@ -6,7 +6,6 @@ export interface Env {
   ARL_URL: string;
   /** Secrets */
   DEVICE_SALT: string;
-  TOKEN_SECRET: string;
   ADMIN_TOKEN: string;
   ARL_KEY?: string;
   /** R2 bucket with the Android APK files (optional). */
@@ -16,7 +15,6 @@ export interface Env {
 }
 
 export type Lang = 'en' | 'ur' | 'roman';
-export type Role = 'student' | 'teacher';
 
 export interface Book {
   id: string;

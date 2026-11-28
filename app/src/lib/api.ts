@@ -3,20 +3,17 @@ import { API_URL, APP_VERSION, PLATFORM } from './config';
 import { SseParser } from './sse';
 
 export * from './apiTypes';
-import { ApiError, type Catalog, type ChatHandlers, type DocBody, type DocKind } from './apiTypes';
+import { ApiError, type Catalog, type ChatHandlers } from './apiTypes';
 
 let deviceId = '';
-let teacherToken = '';
 
-export function setIdentity(id: string, token: string | null): void {
+export function setIdentity(id: string): void {
   deviceId = id;
-  teacherToken = token ?? '';
 }
 
 function headers(json = true): Record<string, string> {
   const h: Record<string, string> = { 'x-device-id': deviceId, 'x-app-version': `${PLATFORM}-${APP_VERSION}` };
   if (json) h['content-type'] = 'application/json';
-  if (teacherToken) h.authorization = `Bearer ${teacherToken}`;
   return h;
 }
 
@@ -79,15 +76,8 @@ export const api = {
   catalog: () => request<Catalog>('/v1/catalog'),
   appVersion: () =>
     request<{ latest: string; updateAvailable: boolean; mustUpdate: boolean; url: string }>(`/v1/app-version?platform=${PLATFORM}&version=${APP_VERSION}`, { retries: 0 }),
-  chapters: (bookId: string) => request<{ chapters: { number: number; title: string }[] }>(`/v1/chapters?bookId=${encodeURIComponent(bookId)}`),
   report: (p: { bookId: string; answerRef: number | null; question: string; answer: string; reason: string }) =>
     request<{ ok: boolean }>('/v1/report', { method: 'POST', body: p }),
-  unlockTeacher: (code: string) => request<{ ok: boolean; token: string }>('/v1/teacher/unlock', { method: 'POST', body: { code }, retries: 0 }),
-  image: (p: { bookId: string; prompt: string; uiLang: string }) =>
-    request<{ ok: boolean; id: string; url: string; source: string; left?: number }>('/v1/image', { method: 'POST', body: p, timeoutMs: 60_000, retries: 0 }),
-  document: (p: { bookId: string; chapter: number; kind: DocKind; lang: string }) =>
-    request<{ ok: boolean; source: string; document: DocBody }>('/v1/document', { method: 'POST', body: p, timeoutMs: 90_000, retries: 0 }),
-  imageUrl: (path: string) => (path.startsWith('http') ? path : `${API_URL}${path}`),
 };
 
 

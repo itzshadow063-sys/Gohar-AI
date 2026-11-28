@@ -24,22 +24,6 @@ export interface Catalog {
   classes: CatalogClass[];
 }
 
-export type DocKind = 'worksheet' | 'test' | 'lesson_plan';
-export interface DocItem {
-  text: string;
-  answer?: string;
-  options?: string[];
-  marks?: number;
-}
-export interface DocBody {
-  kind: DocKind;
-  title: string;
-  subtitle: string;
-  lang: 'en' | 'ur';
-  totalMarks?: number;
-  sections: { heading: string; instructions?: string; items: DocItem[] }[];
-}
-
 export class ApiError extends Error {
   constructor(
     public kind: 'offline' | 'server' | 'http',

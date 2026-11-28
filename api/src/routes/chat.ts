@@ -69,7 +69,7 @@ export async function chatRoute(c: ReqCtx): Promise<Response> {
   c.waitUntil(
     (async () => {
       try {
-        const reply = early ?? (await answerMessage(c, book, { message, history, uiLang }, dev.role));
+        const reply = early ?? (await answerMessage(c, book, { message, history, uiLang }));
         await send(ev('meta', { source: reply.source, lang: reply.lang }));
         let source = reply.source;
         let answerRef = reply.answerRef;

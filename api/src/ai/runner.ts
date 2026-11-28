@@ -1,5 +1,5 @@
 import type { Config } from '../config';
-import { chatCostUsd, EMBED_HEADROOM_USD, embedCostUsd, imageCostUsd, reserve, settle, type Ledger } from '../db/spend';
+import { chatCostUsd, EMBED_HEADROOM_USD, embedCostUsd, reserve, settle, type Ledger } from '../db/spend';
 import type { Env } from '../env';
 import { estimateTokens } from '../text/normalize';
 import { pkDay } from '../time';
@@ -192,20 +192,4 @@ export async function completeAnswer(
   }
   await settle(db, reserved, 0, Date.now(), rc.ledger);
   throw lastErr instanceof Error ? lastErr : new Error('model unavailable');
-}
-
-export const IMAGE_STEPS = 4;
-export const IMAGE_SIZE = 1024;
-
-export async function makeImage(rc: RunCtx, prompt: string): Promise<{ bytes: Uint8Array; mime: string; costUsd: number }> {
-  const { cfg, db } = rc;
-  const cost = imageCostUsd(cfg.prices, cfg.image_model, IMAGE_SIZE, IMAGE_SIZE, IMAGE_STEPS);
-  if (!(await reserve(db, cfg.daily_cap_usd, cost, Date.now(), 0, rc.ledger))) throw new CapReached();
-  try {
-    const img = await rc.ai.image(cfg.image_model, prompt, IMAGE_STEPS);
-    return { ...img, costUsd: cost };
-  } catch (e) {
-    await settle(db, cost, 0, Date.now(), rc.ledger);
-    throw e;
-  }
 }

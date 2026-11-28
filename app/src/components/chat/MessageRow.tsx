@@ -1,13 +1,10 @@
 import * as Clipboard from 'expo-clipboard';
 import { memo, useEffect, useRef, useState } from 'react';
-import { Animated, Image, Pressable, StyleSheet, View } from 'react-native';
-import type { DocBody } from '../../lib/api';
-import { docToHtml } from '../../lib/docs';
-import { printHtml, saveImage, shareHtmlAsPdf, shareImage } from '../../lib/files';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { isUrduText } from '../../lib/i18n';
 import type { ChatMessage } from '../../lib/storage';
 import { useStore } from '../../lib/store';
-import { colors, PUBLISHER, radius, space, TAP } from '../../lib/theme';
+import { colors, radius, space, TAP } from '../../lib/theme';
 import { Markdown } from '../Markdown';
 import { AppText, Icon, type IconName } from '../ui';
 
@@ -43,55 +40,6 @@ function Action({ icon, label, onPress, testID }: { icon: IconName; label: strin
   );
 }
 
-function ImageCard({ url, caption }: { url: string; caption: string }) {
-  const { t, rtl } = useStore();
-  const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
-  const name = `gohar-picture-${Date.now()}.jpg`;
-  return (
-    <View style={s.card} testID="image-card">
-      <View style={s.imageBox}>
-        <Image source={{ uri: url }} style={s.image} resizeMode="cover" onLoad={() => setState('ok')} onError={() => setState('error')} accessibilityLabel={caption} />
-        {state !== 'ok' ? (
-          <View style={[StyleSheet.absoluteFill, s.imageOverlay]}>
-            <Icon name={state === 'error' ? 'image-outline' : 'hourglass-outline'} size={28} color={colors.muted} />
-          </View>
-        ) : null}
-      </View>
-      <AppText style={s.caption} numberOfLines={2}>
-        {caption}
-      </AppText>
-      <View style={[s.cardActions, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-        <Action icon="download-outline" label={t.save} onPress={() => void saveImage(url, name).catch(() => undefined)} testID="image-save" />
-        <Action icon="share-social-outline" label={t.share} onPress={() => void shareImage(url, name).catch(() => undefined)} testID="image-share" />
-      </View>
-    </View>
-  );
-}
-
-function DocCard({ doc }: { doc: DocBody }) {
-  const { t, rtl } = useStore();
-  const html = () => docToHtml(doc, t, PUBLISHER);
-  const icon: IconName = doc.kind === 'lesson_plan' ? 'clipboard-outline' : doc.kind === 'test' ? 'document-text-outline' : 'create-outline';
-  return (
-    <View style={s.card} testID="doc-card">
-      <View style={{ flexDirection: rtl ? 'row-reverse' : 'row', gap: space.md, alignItems: 'center' }}>
-        <View style={s.docIcon}>
-          <Icon name={icon} size={22} color={colors.accent} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <AppText style={{ fontWeight: '600' }}>{doc.title}</AppText>
-          <AppText style={s.caption}>{doc.subtitle}</AppText>
-        </View>
-      </View>
-      <View style={[s.cardActions, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-        <Action icon="open-outline" label={t.open} onPress={() => void printHtml(html()).catch(() => undefined)} testID="doc-open" />
-        <Action icon="download-outline" label={t.save} onPress={() => void printHtml(html()).catch(() => undefined)} />
-        <Action icon="share-social-outline" label={t.share} onPress={() => void shareHtmlAsPdf(html(), doc.title.replace(/[^\w؀-ۿ -]/g, '')).catch(() => undefined)} />
-      </View>
-    </View>
-  );
-}
-
 export interface RowProps {
   m: ChatMessage;
   onRetry(id: string): void;
@@ -118,25 +66,13 @@ export const MessageRow = memo(function MessageRow({ m, onRetry, onReport, onSug
 
   const notice = m.source === 'limit' || m.source === 'rate';
   const streamingEmpty = m.status === 'streaming' && !m.text;
-  const showActions = m.status === 'done' && !!m.text && !m.image && !m.document && !FIXED_SOURCES.has(m.source ?? '');
+  const showActions = m.status === 'done' && !!m.text && !FIXED_SOURCES.has(m.source ?? '');
 
   return (
     <View style={s.botWrap} testID="msg-assistant">
-      {streamingEmpty ? (
-        m.source === 'picture' || m.source === 'document' ? (
-          <View style={[s.making, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-            <Dots />
-            <AppText style={{ color: colors.muted }}>{m.source === 'picture' ? t.pictureMaking : t.making}</AppText>
-          </View>
-        ) : (
-          <Dots />
-        )
-      ) : null}
+      {streamingEmpty ? <Dots /> : null}
 
-      {m.image ? <ImageCard url={m.image.url} caption={m.text} /> : null}
-      {m.document ? <DocCard doc={m.document} /> : null}
-
-      {!m.image && !m.document && m.text ? (
+      {m.text ? (
         notice ? (
           <View style={[s.notice, { flexDirection: rtl ? 'row-reverse' : 'row' }]} testID="notice">
             <Icon name="time-outline" size={20} color={colors.warnInk} />
@@ -194,7 +130,6 @@ const s = StyleSheet.create({
   userBubble: { backgroundColor: colors.userBubble, borderRadius: radius.xl, paddingHorizontal: space.lg, paddingVertical: space.md, maxWidth: '86%' },
   botWrap: { paddingHorizontal: space.lg, marginVertical: space.sm, gap: space.sm },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.muted },
-  making: { alignItems: 'center', gap: space.sm },
   actions: { gap: space.xs, marginTop: -space.xs },
   action: { minHeight: TAP - 8, minWidth: TAP, paddingHorizontal: space.sm, borderRadius: radius.sm, flexDirection: 'row', alignItems: 'center', gap: 6 },
   actionText: { fontSize: 14, color: colors.muted },
@@ -203,11 +138,4 @@ const s = StyleSheet.create({
   retry: { minHeight: TAP, justifyContent: 'center', paddingHorizontal: space.sm },
   suggestions: { flexWrap: 'wrap', gap: space.sm },
   chip: { minHeight: TAP - 4, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, justifyContent: 'center' },
-  card: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: space.md, gap: space.sm, maxWidth: 380 },
-  imageBox: { width: '100%', aspectRatio: 1, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surface },
-  image: { width: '100%', height: '100%' },
-  imageOverlay: { alignItems: 'center', justifyContent: 'center' },
-  caption: { fontSize: 14, color: colors.muted },
-  cardActions: { gap: space.xs, flexWrap: 'wrap' },
-  docIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
 });

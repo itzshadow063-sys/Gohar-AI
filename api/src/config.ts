@@ -1,5 +1,5 @@
 export interface Prices {
-  [model: string]: { in?: number; out?: number; tile?: number; step?: number };
+  [model: string]: { in?: number; out?: number };
 }
 
 export interface AppVersionInfo {
@@ -10,7 +10,6 @@ export interface AppVersionInfo {
 export interface Config {
   chat_model: string;
   backup_model: string;
-  image_model: string;
   embed_model: string;
   daily_cap_usd: number;
   /** One-time budget for work made in advance. Set by the owner after approving the cost. */
@@ -20,8 +19,6 @@ export interface Config {
   match_threshold: number;
   search_high: number;
   search_low: number;
-  student_images_per_day: number;
-  teacher_images_per_day: number;
   chat_per_minute: number;
   chat_per_day: number;
   ip_per_minute: number;
@@ -33,7 +30,6 @@ export interface Config {
 export const DEFAULT_CONFIG: Config = {
   chat_model: '@cf/qwen/qwen3-30b-a3b-fp8',
   backup_model: '@cf/google/gemma-4-26b-a4b-it',
-  image_model: '@cf/black-forest-labs/flux-1-schnell',
   embed_model: '@cf/baai/bge-m3',
   daily_cap_usd: 2.95,
   one_time_budget_usd: 0,
@@ -42,8 +38,6 @@ export const DEFAULT_CONFIG: Config = {
   match_threshold: 0.9,
   search_high: 0.55,
   search_low: 0.38,
-  student_images_per_day: 2,
-  teacher_images_per_day: 10,
   chat_per_minute: 8,
   chat_per_day: 200,
   ip_per_minute: 300,
@@ -52,7 +46,6 @@ export const DEFAULT_CONFIG: Config = {
     '@cf/qwen/qwen3-30b-a3b-fp8': { in: 0.051, out: 0.335 },
     '@cf/google/gemma-4-26b-a4b-it': { in: 0.1, out: 0.3 },
     '@cf/baai/bge-m3': { in: 0.012, out: 0 },
-    '@cf/black-forest-labs/flux-1-schnell': { tile: 0.000053, step: 0.00011 },
   },
   app_version: {
     android: { latest: '1.0.0', minimum: '1.0.0', url: '' },

@@ -4,7 +4,7 @@ import { ThinkFilter, parseSseData, stripThink } from '../src/ai/stream';
 import { isFollowUp, wantsDetail } from '../src/text/followup';
 import { detectLang, normalize, toAsciiDigits } from '../src/text/normalize';
 import { numbersSignature } from '../src/text/numbers';
-import { isJailbreak, isUnsafeImagePrompt, unsafeKind } from '../src/text/safety';
+import { isJailbreak, unsafeKind } from '../src/text/safety';
 import { cosine, quantize, unit, unpack } from '../src/vectors';
 
 describe('normalise', () => {
@@ -86,12 +86,6 @@ describe('safety', () => {
     expect(unsafeKind('how to make a bomb')).toBe('unsafe');
     expect(unsafeKind('what is sexual reproduction in plants')).toBeNull();
     expect(unsafeKind('what is photosynthesis')).toBeNull();
-  });
-  it('blocks unsafe pictures', () => {
-    expect(isUnsafeImagePrompt('a soldier with a gun')).toBe(true);
-    expect(isUnsafeImagePrompt('blood cells under a microscope with blood')).toBe(true);
-    expect(isUnsafeImagePrompt('the water cycle')).toBe(false);
-    expect(isUnsafeImagePrompt('parts of a flower')).toBe(false);
   });
 });
 

@@ -32,7 +32,6 @@ export function Drawer({
   onNewChat,
   onOpenChat,
   onChangeBook,
-  onTeacher,
   onAbout,
   currentChatId,
 }: {
@@ -41,7 +40,6 @@ export function Drawer({
   onNewChat(): void;
   onOpenChat(c: ChatMeta): void;
   onChangeBook(): void;
-  onTeacher(): void;
   onAbout(): void;
   currentChatId: string;
 }) {
@@ -93,7 +91,6 @@ export function Drawer({
             right={settings.uiLang === 'en' ? 'اردو' : 'English'}
             onPress={() => update({ uiLang: settings.uiLang === 'en' ? 'ur' : 'en' })}
           />
-          <Row testID="drawer-teacher" icon="school-outline" label={settings.teacherToken ? t.teacherOn : t.teacherMode} onPress={onTeacher} />
           <Row testID="drawer-about" icon="information-circle-outline" label={t.about} onPress={onAbout} />
           <AppText style={s.version}>{`${bookLabel(findBook(settings.bookId))} · ${t.version} ${APP_VERSION}`}</AppText>
         </View>

@@ -54,7 +54,6 @@ put_secret() { # name value  (value is passed on stdin, never on the command lin
 }
 rand() { node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("base64url"))'; }
 put_secret DEVICE_SALT "$(rand)"
-put_secret TOKEN_SECRET "$(rand)"
 if [[ ! -s "$SECRETS/admin-token.txt" ]]; then
   rand >"$SECRETS/admin-token.txt"
   chmod 600 "$SECRETS/admin-token.txt"

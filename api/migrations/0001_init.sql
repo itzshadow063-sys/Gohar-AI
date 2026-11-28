@@ -120,32 +120,6 @@ CREATE TABLE smalltalk_replies (
 );
 CREATE INDEX smalltalk_replies_intent ON smalltalk_replies(intent, lang, active);
 
--- ---------- Pre-made teacher documents and pictures ----------
-CREATE TABLE documents (
-  book_id     TEXT NOT NULL,
-  chapter     INTEGER NOT NULL,
-  kind        TEXT NOT NULL,        -- 'worksheet' | 'test' | 'lesson_plan'
-  lang        TEXT NOT NULL,
-  body        TEXT NOT NULL,        -- JSON
-  model       TEXT NOT NULL,
-  created_at  INTEGER NOT NULL,
-  PRIMARY KEY (book_id, chapter, kind, lang)
-);
-
-CREATE TABLE images (
-  id          TEXT PRIMARY KEY,
-  book_id     TEXT NOT NULL,
-  chapter     INTEGER,
-  kind        TEXT NOT NULL,        -- 'chapter' (made in advance) | 'user'
-  prompt      TEXT NOT NULL,
-  prompt_norm TEXT NOT NULL,
-  mime        TEXT NOT NULL DEFAULT 'image/jpeg',
-  data        BLOB NOT NULL,
-  status      TEXT NOT NULL DEFAULT 'live',
-  created_at  INTEGER NOT NULL
-);
-CREATE INDEX images_book ON images(book_id, prompt_norm);
-
 -- ---------- Reports ----------
 CREATE TABLE reports (
   id          INTEGER PRIMARY KEY,
@@ -158,16 +132,6 @@ CREATE TABLE reports (
   created_at  INTEGER NOT NULL
 );
 CREATE INDEX reports_status ON reports(status, created_at);
-
--- ---------- Teacher codes ----------
-CREATE TABLE teacher_codes (
-  code_hash   TEXT PRIMARY KEY,     -- SHA-256 of the code, never the code itself
-  label       TEXT NOT NULL DEFAULT '',
-  active      INTEGER NOT NULL DEFAULT 1,
-  expires_at  INTEGER,
-  uses        INTEGER NOT NULL DEFAULT 0,
-  created_at  INTEGER NOT NULL
-);
 
 -- ---------- Money and limits ----------
 CREATE TABLE spend_daily (

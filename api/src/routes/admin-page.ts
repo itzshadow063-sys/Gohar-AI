@@ -20,7 +20,7 @@ input,select,textarea{font:inherit;padding:8px;border:1px solid var(--line);bord
 <span style="flex:1"></span><input id="tok" type="password" placeholder="Admin token" size="18"><button class="act" onclick="saveTok()">Use</button></header>
 <main id="main"><p class="muted">Enter the admin token to start.</p></main>
 <script>
-const tabs={today:'Today',answers:'Saved answers',reports:'Reports',arl:'ARL check',books:'Books',codes:'Teacher codes',settings:'Settings'};
+const tabs={today:'Today',answers:'Saved answers',reports:'Reports',arl:'ARL check',books:'Books',settings:'Settings'};
 let tab='today';const $=s=>document.querySelector(s);
 const tok=()=>sessionStorage.getItem('t')||'';function saveTok(){sessionStorage.setItem('t',$('#tok').value);$('#tok').value='';show(tab)}
 async function api(p,o={}){const r=await fetch(p,{...o,headers:{'authorization':'Bearer '+tok(),'content-type':'application/json'}});if(!r.ok)throw new Error((await r.text()).slice(0,200));return r.json()}
@@ -46,9 +46,6 @@ s.arl.map(r=>'<tr><td>'+r.day+'</td><td>'+r.calls+'</td><td>'+r.ok+'</td><td>'+r
 p.pairs.map(x=>'<tr><td>'+esc(x.question)+'</td><td class="ans">'+esc(x.direct_answer)+'</td><td class="ans">'+esc(x.arl_answer)+'</td></tr>').join('')+'</table></div>'},
 async books(){const r=await api('/admin/books');return '<table><tr><th>Book</th><th>Pages</th><th>Questions</th><th>Answers made</th><th>Passages (not searchable yet)</th><th>Saved chat answers</th><th></th></tr>'+
 r.books.map(b=>'<tr><td><b>'+esc(b.id)+'</b><br><span class="muted">'+esc(b.title_en)+' · v'+b.text_version+'</span></td><td>'+b.pages+'</td><td>'+b.questions+'</td><td>'+b.exercise_answers+'</td><td>'+b.passages+' ('+b.passages_not_embedded+')</td><td>'+b.saved_chat_answers+'</td><td><button class="act" onclick="clearMem(\\''+esc(b.id)+'\\')">Clear saved chat answers</button></td></tr>').join('')+'</table>'},
-async codes(){const r=await api('/admin/teacher-codes');return '<div class="card"><b>Add a teacher code</b><p><input id="code" placeholder="Code (6+ letters/numbers)"> <input id="label" placeholder="Label, e.g. Lahore schools"> <input id="exp" type="date"> <button class="primary" onclick="addCode()">Add</button></p><p class="muted">Codes are stored only as a hash. Write the code down; it cannot be shown again.</p></div>'+
-'<table><tr><th>Label</th><th>Active</th><th>Ends</th><th>Used</th></tr>'+r.codes.map(c=>'<tr><td>'+esc(c.label)+'</td><td>'+(c.active?'yes':'no')+'</td><td>'+(c.expires_at?new Date(c.expires_at).toLocaleDateString():'-')+'</td><td>'+c.uses+'</td></tr>').join('')+'</table>'+
-'<div class="card"><b>Switch off a code</b><p><input id="dcode" placeholder="Code"> <button class="act" onclick="disCode()">Switch off</button></p></div>'},
 async settings(){const s=await api('/admin/stats?days=1');return '<div class="card"><b>Daily AI limit (USD)</b><p><input id="cap" type="number" step="0.05" min="0" max="2.95" value="'+s.daily_cap_usd+'"> <button class="primary" onclick="setCfg(\\'daily_cap_usd\\',Number($(\\'#cap\\').value))">Save</button></p><p class="muted">Cannot be set above $2.95.</p></div>'+
 '<div class="card"><b>ARL mode</b><p><select id="arl"><option>off</option><option>shadow</option><option>active</option></select> <button class="primary" onclick="setCfg(\\'arl_mode\\',$(\\'#arl\\').value)">Save</button></p></div>'}
 };
@@ -56,8 +53,6 @@ function btns(id){return '<button class="act" onclick="rev('+id+',\\'approve\\')
 async function rev(id,a){await api('/admin/answers/'+id,{method:'POST',body:JSON.stringify({action:a})});show(tab)}
 async function closeRep(id){await api('/admin/reports/'+id+'/close',{method:'POST',body:'{}'});show(tab)}
 async function clearMem(id){if(confirm('Clear saved chat answers for '+id+'?')){await api('/admin/books/'+id+'/clear-memory',{method:'POST',body:'{}'});show(tab)}}
-async function addCode(){await api('/admin/teacher-codes',{method:'POST',body:JSON.stringify({code:$('#code').value,label:$('#label').value,expiresAt:$('#exp').value||undefined})});show(tab)}
-async function disCode(){await api('/admin/teacher-codes/disable',{method:'POST',body:JSON.stringify({code:$('#dcode').value})});show(tab)}
 async function setCfg(k,v){await api('/admin/config',{method:'POST',body:JSON.stringify({key:k,value:v})});alert('Saved');show(tab)}
 nav();if(tok())show('today');
 </script></body></html>`;

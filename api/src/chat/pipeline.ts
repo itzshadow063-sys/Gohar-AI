@@ -1,5 +1,5 @@
 import { CapReached, embedOne, streamAnswer, type RunCtx } from '../ai/runner';
-import type { Book, HistoryItem, Lang, Role } from '../env';
+import type { Book, HistoryItem, Lang } from '../env';
 import { findExercise, findSaved, recordHit, saveChatAnswer, saveExerciseAnswer, type MemoryKey } from '../db/memory';
 import { pagePassages, searchBook, type Passage } from '../db/search';
 import { logStep, type Step } from '../db/stats';
@@ -308,7 +308,7 @@ function dedupe(ps: Passage[]): Passage[] {
 
 // ---------- the pipeline ----------
 
-export async function answerMessage(rc: RunCtx, book: Book, input: ChatInput, _role: Role): Promise<Reply> {
+export async function answerMessage(rc: RunCtx, book: Book, input: ChatInput): Promise<Reply> {
   const { db, cfg } = rc;
   const message = input.message.trim();
   const ref = parsePageRef(message);

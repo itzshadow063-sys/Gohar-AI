@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getRandomBytes } from 'expo-crypto';
-import type { Catalog, DocBody, DocKind } from './api';
+import type { Catalog } from './api';
 import type { UiLang } from './i18n';
 
 /** Everything here stays on the phone. */
@@ -10,7 +10,6 @@ export interface Settings {
   bookId: string | null;
   classId: string | null;
   subjectId: string | null;
-  teacherToken: string | null;
 }
 
 export interface ChatMessage {
@@ -24,10 +23,6 @@ export interface ChatMessage {
   error?: 'offline' | 'server';
   /** The question this answer belongs to (for retry and report). */
   question?: string;
-  image?: { url: string };
-  document?: DocBody;
-  /** For pictures and documents: what to make again when the student taps Try again. */
-  job?: { type: 'picture'; prompt: string } | { type: 'document'; kind: DocKind; chapter: { number: number; title: string } };
   createdAt: number;
 }
 
@@ -49,7 +44,7 @@ const K = {
 const MAX_CHATS = 30;
 const MAX_MESSAGES = 100;
 
-const DEFAULT_SETTINGS: Settings = { uiLang: 'en', bookId: null, classId: null, subjectId: null, teacherToken: null };
+const DEFAULT_SETTINGS: Settings = { uiLang: 'en', bookId: null, classId: null, subjectId: null };
 
 async function getJson<T>(key: string): Promise<T | null> {
   try {

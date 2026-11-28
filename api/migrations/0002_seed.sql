@@ -4,7 +4,6 @@
 INSERT INTO config (key, value) VALUES
   ('chat_model',            '"@cf/qwen/qwen3-30b-a3b-fp8"'),
   ('backup_model',          '"@cf/google/gemma-4-26b-a4b-it"'),
-  ('image_model',           '"@cf/black-forest-labs/flux-1-schnell"'),
   ('embed_model',           '"@cf/baai/bge-m3"'),
   ('daily_cap_usd',         '2.95'),
   ('arl_mode',              '"shadow"'),
@@ -12,14 +11,12 @@ INSERT INTO config (key, value) VALUES
   ('match_threshold',       '0.90'),
   ('search_high',           '0.55'),
   ('search_low',            '0.38'),
-  ('student_images_per_day','2'),
-  ('teacher_images_per_day','10'),
   ('chat_per_minute',       '8'),
   ('chat_per_day',          '200'),
   ('ip_per_minute',         '300'),
   ('max_answer_words',      '250'),
   -- USD per million tokens / per unit. Check against Cloudflare's pricing page.
-  ('prices', '{"@cf/qwen/qwen3-30b-a3b-fp8":{"in":0.051,"out":0.335},"@cf/google/gemma-4-26b-a4b-it":{"in":0.10,"out":0.30},"@cf/baai/bge-m3":{"in":0.012,"out":0},"@cf/black-forest-labs/flux-1-schnell":{"tile":0.000053,"step":0.00011}}'),
+  ('prices', '{"@cf/qwen/qwen3-30b-a3b-fp8":{"in":0.051,"out":0.335},"@cf/google/gemma-4-26b-a4b-it":{"in":0.10,"out":0.30},"@cf/baai/bge-m3":{"in":0.012,"out":0}}'),
   ('app_version', '{"android":{"latest":"1.0.0","minimum":"1.0.0","url":""},"web":{"latest":"1.0.0"}}');
 
 INSERT INTO classes (id, label_en, label_ur, sort) VALUES
@@ -114,6 +111,6 @@ INSERT INTO smalltalk_replies (intent, lang, reply) VALUES
   ('who','en','I''m Gohar AI, the study helper for Gohar Publishers'' books. I explain topics and answer questions from your {book} book.'),
   ('who','ur','میں گوہر اے آئی ہوں، گوہر پبلشرز کی کتابوں کا مددگار۔ میں آپ کی {book} کی کتاب کے سبق سمجھاتا ہوں اور سوالوں کے جواب دیتا ہوں۔'),
   ('who','roman','Main Gohar AI hoon, Gohar Publishers ki kitabon ka madadgar. Main aap ki {book} ki kitab ke topics samjhata hoon aur sawalon ke jawab deta hoon.'),
-  ('help','en','Ask about any topic in your {book} book, or type a page and question number like "page 12 question 3". Tap + to make a picture.'),
-  ('help','ur','اپنی {book} کی کتاب کے کسی بھی سبق کے بارے میں پوچھیں، یا صفحہ اور سوال نمبر لکھیں جیسے "صفحہ 12 سوال 3"۔ تصویر بنانے کے لیے + دبائیں۔'),
-  ('help','roman','Apni {book} ki kitab ke kisi bhi topic ke baare mein poochein, ya page aur sawal number likhein jaise "page 12 sawal 3". Tasveer banane ke liye + dabayein.');
+  ('help','en','Ask about any topic in your {book} book, or type a page and question number like "page 12 question 3".'),
+  ('help','ur','اپنی {book} کی کتاب کے کسی بھی سبق کے بارے میں پوچھیں، یا صفحہ اور سوال نمبر لکھیں جیسے "صفحہ 12 سوال 3"۔'),
+  ('help','roman','Apni {book} ki kitab ke kisi bhi topic ke baare mein poochein, ya page aur sawal number likhein jaise "page 12 sawal 3".');

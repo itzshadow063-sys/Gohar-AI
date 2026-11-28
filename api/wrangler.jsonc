@@ -25,5 +25,5 @@
     "ARL_URL": ""
   }
   // Secrets (set with `wrangler secret put NAME`, never in this file):
-  //   DEVICE_SALT, TOKEN_SECRET, ADMIN_TOKEN, ARL_KEY
+  //   DEVICE_SALT, ADMIN_TOKEN, ARL_KEY
 }

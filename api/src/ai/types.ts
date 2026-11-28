@@ -21,6 +21,4 @@ export interface AiClient {
   embed(model: string, texts: string[]): Promise<number[][]>;
   chatStream(model: string, messages: ChatMsg[], maxTokens: number): Promise<ChatStream>;
   chat(model: string, messages: ChatMsg[], maxTokens: number): Promise<{ text: string; usage: Usage | null }>;
-  /** Returns JPEG/PNG bytes. */
-  image(model: string, prompt: string, steps: number): Promise<{ bytes: Uint8Array; mime: string }>;
 }

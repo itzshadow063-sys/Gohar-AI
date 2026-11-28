@@ -36,12 +36,4 @@ export class WorkersAiClient implements AiClient {
     const raw = typeof out.response === 'string' ? out.response : out.choices?.[0]?.message?.content ?? (out.response ? JSON.stringify(out.response) : '');
     return { text: stripThink(raw ?? ''), usage: readUsage(out.usage) };
   }
-
-  async image(model: string, prompt: string, steps: number): Promise<{ bytes: Uint8Array; mime: string }> {
-    const out = (await this.ai.run(model, { prompt, steps })) as { image?: string };
-    if (!out?.image) throw new Error('image failed');
-    const bytes = Uint8Array.from(atob(out.image), (c) => c.charCodeAt(0));
-    const mime = bytes[0] === 0x89 ? 'image/png' : 'image/jpeg';
-    return { bytes, mime };
-  }
 }

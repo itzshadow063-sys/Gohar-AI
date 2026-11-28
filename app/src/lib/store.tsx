@@ -34,7 +34,7 @@ const Ctx = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
-  const [settings, setSettings] = useState<Settings>({ uiLang: 'en', bookId: null, classId: null, subjectId: null, teacherToken: null });
+  const [settings, setSettings] = useState<Settings>({ uiLang: 'en', bookId: null, classId: null, subjectId: null });
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [offline, setOffline] = useState(false);
@@ -61,7 +61,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const [s, id, cached] = await Promise.all([storage.settings(), storage.deviceId(), storage.cachedCatalog()]);
       if (!alive) return;
       deviceRef.current = id;
-      setIdentity(id, s.teacherToken);
+      setIdentity(id);
       setSettings(s);
       if (cached) {
         setCatalog(cached);
@@ -106,7 +106,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const update = useCallback((patch: Partial<Settings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...patch };
-      if ('teacherToken' in patch) setIdentity(deviceRef.current, next.teacherToken);
       void storage.saveSettings(next);
       return next;
     });

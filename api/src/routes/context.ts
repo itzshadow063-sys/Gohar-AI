@@ -1,9 +1,9 @@
 import type { RunCtx } from '../ai/runner';
 import { getAi } from '../ai/runner';
-import { DEVICE_ID_RE, deviceKey, ipKey, roleFromToken } from '../auth';
+import { DEVICE_ID_RE, deviceKey, ipKey } from '../auth';
 import { loadConfig } from '../config';
 import { hit } from '../db/rate';
-import type { Env, Role } from '../env';
+import type { Env } from '../env';
 import { HttpError } from '../http';
 
 export interface ReqCtx extends RunCtx {
@@ -13,7 +13,6 @@ export interface ReqCtx extends RunCtx {
 
 export interface DeviceCtx {
   dKey: string;
-  role: Role;
 }
 
 export async function makeCtx(env: Env, req: Request, exec: ExecutionContext): Promise<ReqCtx> {
@@ -29,7 +28,7 @@ export async function makeCtx(env: Env, req: Request, exec: ExecutionContext): P
   };
 }
 
-/** Anonymous device id (random, made by the app) -> hashed key + role. Also limits requests per network address. */
+/** Anonymous device id (random, made by the app) -> hashed key. Also limits requests per network address. */
 export async function device(c: ReqCtx): Promise<DeviceCtx> {
   const id = c.req.headers.get('x-device-id') ?? '';
   if (!DEVICE_ID_RE.test(id)) throw new HttpError(400, 'no_device', 'Missing device id');
@@ -38,9 +37,5 @@ export async function device(c: ReqCtx): Promise<DeviceCtx> {
     const r = await hit(c.db, `ip:${await ipKey(c.env, ip)}`, 60, c.cfg.ip_per_minute);
     if (!r.ok) throw new HttpError(429, 'rate', 'Too many requests', { retryAfter: r.retryAfter });
   }
-  const dKey = await deviceKey(c.env, id);
-  const auth = c.req.headers.get('authorization');
-  const token = auth?.startsWith('Bearer ') ? auth.slice(7) : null;
-  const role = await roleFromToken(c.env, token, dKey);
-  return { dKey, role };
+  return { dKey: await deviceKey(c.env, id) };
 }
