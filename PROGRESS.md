@@ -2,6 +2,10 @@
 
 Working notes so work can resume after a break. Owner-facing summary is in docs/OWNER_GUIDE.md.
 
+## Owner decisions (Sat 28 Nov)
+- Official apps on Google Play AND the Apple App Store (docs/STORES.md). Store build profiles, iOS settings, privacy page done.
+- Voice INPUT added (speech-to-text); answers remain text only (no text-to-speech).
+
 ## Scope change (owner, Sat 28 Nov): TEXT ONLY
 No pictures, no generated documents, no teacher mode. Removed from app, server, database layout, owner tools and docs.
 

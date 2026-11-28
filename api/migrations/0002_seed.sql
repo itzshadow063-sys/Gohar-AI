@@ -17,7 +17,7 @@ INSERT INTO config (key, value) VALUES
   ('max_answer_words',      '250'),
   -- USD per million tokens / per unit. Check against Cloudflare's pricing page.
   ('prices', '{"@cf/qwen/qwen3-30b-a3b-fp8":{"in":0.051,"out":0.335},"@cf/google/gemma-4-26b-a4b-it":{"in":0.10,"out":0.30},"@cf/baai/bge-m3":{"in":0.012,"out":0}}'),
-  ('app_version', '{"android":{"latest":"1.0.0","minimum":"1.0.0","url":""},"web":{"latest":"1.0.0"}}');
+  ('app_version', '{"android":{"latest":"1.0.0","minimum":"1.0.0","url":""},"ios":{"latest":"1.0.0","minimum":"1.0.0","url":""},"web":{"latest":"1.0.0"}}');
 
 INSERT INTO classes (id, label_en, label_ur, sort) VALUES
   ('playgroup','Playgroup','پلے گروپ',1),

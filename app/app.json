@@ -7,8 +7,12 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.goharpublishers.ai"
+      "supportsTablet": false,
+      "bundleIdentifier": "com.goharpublishers.ai",
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.goharpublishers.ai",
@@ -71,7 +75,9 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Gohar AI uses the microphone only when you tap it, to hear your question. The recording is not kept."
+          "microphonePermission": "Gohar AI uses the microphone only when you tap it, to hear your question. The recording is not kept.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
         }
       ]
     ],
@@ -82,6 +88,7 @@
     "extra": {
       "apiUrl": "",
       "router": {}
-    }
+    },
+    "description": "Gohar AI: study helper for Gohar Publishers books. Ask by typing or speaking; answers come as text from your selected book."
   }
 }

@@ -64,11 +64,15 @@ Everything below was tested on my side with **demo books I wrote for testing** (
 2. Upload the APK, publish the download page, take real install screenshots on a phone.
 3. Test on real phones: a cheap 2 GB Android phone and an iPhone in Safari.
 
-## 6. Reminder: Google developer verification (2027)
+## 6. Official apps in Google Play and the App Store
+
+Gohar wants official store apps on both. The steps, costs ($25 once for Google, $99 a year for Apple), the timeline and ready-to-copy listing texts are in **docs/STORES.md**. The web app still goes live first, so the QR code works for everyone on Sunday.
+
+## 7. Reminder: Google developer verification (2027)
 
 Google is bringing in **developer verification for Android apps installed from outside the Play Store**, and it will reach Pakistan in 2027. After that, phones may refuse apps from unverified developers. **Gohar Publishers should register as a verified Android developer before then**, in the company's name, using the same signing key. Google may charge a small fee; check when you register.
 
-## 7. How to use the owner tools
+## 8. How to use the owner tools
 
 - **Owner page:** open `https://<api address>/admin` and paste the admin token (it's in `secrets/admin-token.txt` after deploying; keep it private).
 - **Command line** (I can run these for you):

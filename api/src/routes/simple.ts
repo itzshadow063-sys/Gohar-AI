@@ -76,11 +76,13 @@ export function compareVersions(a: string, b: string): number {
 }
 
 export function appVersionRoute(c: ReqCtx): Response {
-  const platform = c.url.searchParams.get('platform') === 'android' ? 'android' : 'web';
+  const p = c.url.searchParams.get('platform');
+  const platform = p === 'android' || p === 'ios' ? p : 'web';
   const current = c.url.searchParams.get('version') ?? '0.0.0';
   const info = c.cfg.app_version;
-  if (platform === 'android') {
-    const a = info.android;
+  const cache = { 'cache-control': 'public, max-age=300' };
+  if (platform !== 'web') {
+    const a = info[platform] ?? { latest: '0.0.0', minimum: '0.0.0', url: '' };
     return json(
       {
         latest: a.latest,
@@ -90,12 +92,10 @@ export function appVersionRoute(c: ReqCtx): Response {
         mustUpdate: compareVersions(a.minimum, current) > 0 && !!a.url,
       },
       200,
-      { 'cache-control': 'public, max-age=300' },
+      cache,
     );
   }
-  return json({ latest: info.web.latest, updateAvailable: compareVersions(info.web.latest, current) > 0, mustUpdate: false, url: '' }, 200, {
-    'cache-control': 'public, max-age=300',
-  });
+  return json({ latest: info.web.latest, updateAvailable: compareVersions(info.web.latest, current) > 0, mustUpdate: false, url: '' }, 200, cache);
 }
 
 // ---------- POST /v1/report ----------

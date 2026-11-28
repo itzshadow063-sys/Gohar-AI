@@ -1,10 +1,26 @@
 {
-  "cli": { "version": ">= 16.0.0", "appVersionSource": "local" },
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
   "build": {
-    "apk": {
-      "android": { "buildType": "apk", "gradleCommand": ":app:assembleRelease" },
-      "env": { "EXPO_PUBLIC_API_URL": "SET-ME-https://gohar-ai-api.example.workers.dev" },
-      "distribution": "internal"
+    "base": {
+      "env": { "EXPO_PUBLIC_API_URL": "SET-AFTER-DEPLOY-https://gohar-ai-api.<account>.workers.dev" }
+    },
+    "preview": {
+      "extends": "base",
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "ios": { "simulator": false }
+    },
+    "production": {
+      "extends": "base",
+      "autoIncrement": true,
+      "android": { "buildType": "app-bundle" },
+      "ios": {}
+    }
+  },
+  "submit": {
+    "production": {
+      "android": { "track": "internal", "releaseStatus": "draft" },
+      "ios": {}
     }
   }
 }

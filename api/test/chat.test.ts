@@ -234,6 +234,12 @@ describe('catalog and app version', () => {
     expect(r).toMatchObject({ updateAvailable: true, mustUpdate: false });
     const r2 = (await (await SELF.fetch('https://api.test/v1/app-version?platform=android&version=1.2.0')).json()) as { updateAvailable: boolean };
     expect(r2.updateAvailable).toBe(false);
+    await env.DB.prepare("INSERT OR REPLACE INTO config (key, value) VALUES ('app_version', ?)")
+      .bind(JSON.stringify({ android: { latest: '1.0.0', minimum: '1.0.0', url: '' }, ios: { latest: '1.1.0', minimum: '1.0.0', url: 'https://apps.apple.com/app/id000' }, web: { latest: '1.0.0' } }))
+      .run();
+    clearConfigCache();
+    const ios = (await (await SELF.fetch('https://api.test/v1/app-version?platform=ios&version=1.0.0')).json()) as { updateAvailable: boolean; url: string };
+    expect(ios).toMatchObject({ updateAvailable: true, url: 'https://apps.apple.com/app/id000' });
   });
 });
 

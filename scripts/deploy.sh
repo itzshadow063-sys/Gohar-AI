@@ -69,11 +69,18 @@ cd "$APP"
 EXPO_PUBLIC_API_URL="$API_URL" npx expo export --platform web --output-dir dist --clear >/dev/null
 PY="${PYTHON:-$( [[ -x "$ROOT/pipeline/.venv/bin/python" ]] && echo "$ROOT/pipeline/.venv/bin/python" || echo python3 )}"
 "$PY" "$ROOT/scripts/subset_icons.py" || echo "(icon font not trimmed; the app still works)"
-rm -rf dist/download && cp -r "$ROOT/site/download" dist/download
+rm -rf dist/download dist/privacy && cp -r "$ROOT/site/download" dist/download && cp -r "$ROOT/site/privacy" dist/privacy
+# Both app stores need a working contact on the privacy page.
+if [[ -n "${SUPPORT_EMAIL:-}" ]]; then
+  sed -i "s|__SUPPORT_EMAIL__|$SUPPORT_EMAIL|g" dist/privacy/index.html
+else
+  sed -i "s|__SUPPORT_EMAIL__|contact Gohar Publishers|g" dist/privacy/index.html
+  echo "NOTE: set SUPPORT_EMAIL (Gohar's support email) before submitting to the app stores."
+fi
 # Point the download page at the newest APK in the bucket, if one was uploaded (see scripts/release-apk.sh).
 if [[ -s "$SECRETS/apk.json" ]]; then cp "$SECRETS/apk.json" dist/download/apk.json; fi
 # Pages: send every unknown path to the app (it has its own screens).
-printf '/download  /download/index.html  200\n/*  /index.html  200\n' > dist/_redirects
+printf '/download  /download/index.html  200\n/privacy  /privacy/index.html  200\n/*  /index.html  200\n' > dist/_redirects
 cat > dist/_headers <<'EOF'
 /_expo/static/*
   Cache-Control: public, max-age=31536000, immutable
@@ -94,5 +101,6 @@ echo
 echo "Done."
 echo "  Web app (give this link to Gohar for the popup): $WEB_URL"
 echo "  Download page:                                  $WEB_URL/download"
+echo "  Privacy policy (for the app stores):            $WEB_URL/privacy"
 echo "  API:                                            $API_URL"
 echo "  Owner page:                                     $API_URL/admin   (admin token: secrets/admin-token.txt)"

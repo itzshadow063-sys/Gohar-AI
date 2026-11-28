@@ -14,4 +14,4 @@ function apiUrl(): string {
 
 export const API_URL = apiUrl();
 export const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
-export const PLATFORM: 'android' | 'web' = Platform.OS === 'android' ? 'android' : 'web';
+export const PLATFORM: 'android' | 'ios' | 'web' = Platform.OS === 'android' ? 'android' : Platform.OS === 'ios' ? 'ios' : 'web';

@@ -3,7 +3,9 @@ export interface Prices {
 }
 
 export interface AppVersionInfo {
+  /** url: the Google Play / App Store page (or the APK link before the store listing is live). */
   android: { latest: string; minimum: string; url: string };
+  ios: { latest: string; minimum: string; url: string };
   web: { latest: string };
 }
 
@@ -53,6 +55,7 @@ export const DEFAULT_CONFIG: Config = {
   },
   app_version: {
     android: { latest: '1.0.0', minimum: '1.0.0', url: '' },
+    ios: { latest: '1.0.0', minimum: '1.0.0', url: '' },
     web: { latest: '1.0.0' },
   },
 };
