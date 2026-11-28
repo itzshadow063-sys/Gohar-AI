@@ -33,6 +33,9 @@ Working notes so work can resume after a break. Owner-facing summary is in docs/
 - Windows steps for the book script: pipeline/README.md. ARL notes: docs/ARL.md. Repo map: README.md.
 - e2e setup sets a $1 test one-time budget (the real one stays $0 until the owner approves).
 
+## Final check (6:30 AM wake-up, Sat 28 Nov)
+- API 173, pipeline 16, app 7, e2e 3: all pass. Nothing else can move without the owner.
+
 ## Preview for the owner
 - https://claude.ai/artifact/X98DVqJBMf7Ju4uiNvSbfo (screenshots of every screen/state, Friday night)
 
