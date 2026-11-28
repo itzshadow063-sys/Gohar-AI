@@ -22,3 +22,4 @@ playwright-report/
 .wrangler-seed/
 secrets/
 scripts/.owner.env
+app/dist-demo/

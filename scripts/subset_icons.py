@@ -19,7 +19,8 @@ for path in glob.glob(os.path.join(APP, "src", "**", "*.ts*"), recursive=True):
         if m.group(1) in glyphs:
             names.add(m.group(1))
 codes = sorted({glyphs[n] for n in names})
-fonts = glob.glob(os.path.join(APP, "dist", "**", "Ionicons*.ttf"), recursive=True)
+dist = sys.argv[1] if len(sys.argv) > 1 else os.path.join(APP, "dist")
+fonts = glob.glob(os.path.join(dist, "**", "Ionicons*.ttf"), recursive=True)
 if not fonts:
     sys.exit("No Ionicons font in app/dist. Run the web export first.")
 for f in fonts:

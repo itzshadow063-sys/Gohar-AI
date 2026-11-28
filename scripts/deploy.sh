@@ -67,7 +67,7 @@ curl -sf "$API_URL/health" >/dev/null && echo "API is up: $API_URL"
 
 step "Building the web app"
 cd "$APP"
-EXPO_PUBLIC_API_URL="$API_URL" npx expo export --platform web --output-dir dist >/dev/null
+EXPO_PUBLIC_API_URL="$API_URL" npx expo export --platform web --output-dir dist --clear >/dev/null
 PY="${PYTHON:-$( [[ -x "$ROOT/pipeline/.venv/bin/python" ]] && echo "$ROOT/pipeline/.venv/bin/python" || echo python3 )}"
 "$PY" "$ROOT/scripts/subset_icons.py" || echo "(icon font not trimmed; the app still works)"
 rm -rf dist/download && cp -r "$ROOT/site/download" dist/download

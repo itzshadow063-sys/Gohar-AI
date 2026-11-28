@@ -39,7 +39,7 @@ done
 
 cd "$ROOT/app"
 if [[ "${SKIP_BUILD:-}" != "1" ]]; then
-  EXPO_PUBLIC_API_URL=http://127.0.0.1:$API_PORT npx expo export --platform web --output-dir dist >"$TMP/build.log" 2>&1
+  EXPO_PUBLIC_API_URL=http://127.0.0.1:$API_PORT npx expo export --platform web --output-dir dist --clear >"$TMP/build.log" 2>&1
 fi
 setsid node "$ROOT/scripts/serve-web.mjs" $WEB_PORT >"$TMP/web.log" 2>&1 &
 WEB_PID=$!
