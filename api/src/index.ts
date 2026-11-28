@@ -6,6 +6,7 @@ import { adminRoute } from './routes/admin';
 import { chatRoute } from './routes/chat';
 import { makeCtx } from './routes/context';
 import { appVersionRoute, catalogRoute, reportRoute } from './routes/simple';
+import { transcribeRoute } from './routes/voice';
 
 /** GET /download/<name>.apk : the Android app, from the R2 bucket (key apk/<name>.apk). */
 async function downloadRoute(env: Env, name: string): Promise<Response> {
@@ -33,6 +34,7 @@ async function route(env: Env, req: Request, exec: ExecutionContext): Promise<Re
   if (m === 'GET' && path === '/v1/app-version') return appVersionRoute(c);
   if (m === 'POST' && path === '/v1/chat') return chatRoute(c);
   if (m === 'POST' && path === '/v1/report') return reportRoute(c);
+  if (m === 'POST' && path === '/v1/transcribe') return transcribeRoute(c);
   if (m === 'GET' && path.startsWith('/download/')) return downloadRoute(env, path.slice('/download/'.length));
   if (path === '/admin' || path.startsWith('/admin/')) return adminRoute(c, path);
   throw new HttpError(404, 'not_found', 'Not found');

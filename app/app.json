@@ -67,6 +67,12 @@
             "usesCleartextTraffic": false
           }
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Gohar AI uses the microphone only when you tap it, to hear your question. The recording is not kept."
+        }
       ]
     ],
     "scheme": "goharai",

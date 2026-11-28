@@ -72,6 +72,12 @@ export class FakeAiClient implements AiClient {
     };
   }
 
+  /** Test stand-in: the "recording" is just base64 of the words. */
+  async transcribe(_model: string, audioBase64: string): Promise<{ text: string; language?: string }> {
+    const bytes = Uint8Array.from(atob(audioBase64), (c) => c.charCodeAt(0));
+    return { text: new TextDecoder().decode(bytes).trim(), language: 'en' };
+  }
+
   async chat(model: string, messages: ChatMsg[], maxTokens: number): Promise<{ text: string; usage: Usage | null }> {
     const s = await this.chatStream(model, messages, maxTokens);
     let text = '';

@@ -36,4 +36,15 @@ export class WorkersAiClient implements AiClient {
     const raw = typeof out.response === 'string' ? out.response : out.choices?.[0]?.message?.content ?? (out.response ? JSON.stringify(out.response) : '');
     return { text: stripThink(raw ?? ''), usage: readUsage(out.usage) };
   }
+
+  async transcribe(model: string, audioBase64: string, opts: { language?: string; prompt?: string }): Promise<{ text: string; language?: string }> {
+    const out = (await this.ai.run(model, {
+      audio: audioBase64,
+      task: 'transcribe',
+      ...(opts.language ? { language: opts.language } : {}),
+      ...(opts.prompt ? { initial_prompt: opts.prompt } : {}),
+      vad_filter: true,
+    })) as { text?: string; transcription_info?: { language?: string } };
+    return { text: (out?.text ?? '').trim(), language: out?.transcription_info?.language };
+  }
 }

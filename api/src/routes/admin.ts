@@ -152,7 +152,7 @@ async function books(c: ReqCtx): Promise<Response> {
 }
 
 const CONFIG_KEYS = new Set([
-  'chat_model', 'backup_model', 'embed_model', 'daily_cap_usd', 'arl_mode', 'arl_timeout_ms', 'match_threshold',
+  'chat_model', 'backup_model', 'embed_model', 'speech_model', 'daily_cap_usd', 'arl_mode', 'arl_timeout_ms', 'match_threshold',
   'one_time_budget_usd', 'search_high', 'search_low', 'chat_per_minute', 'chat_per_day',
   'ip_per_minute', 'max_answer_words', 'prices', 'app_version',
 ]);

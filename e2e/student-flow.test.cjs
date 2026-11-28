@@ -100,3 +100,25 @@ test('no internet: banner with retry, then the answer arrives', { timeout: 60_00
     await browser.close();
   }
 });
+
+test('voice: tap the microphone, speak, tap again, the question is sent and answered', { timeout: 90_000 }, async () => {
+  // A fake microphone (a test tone) stands in for a real voice.
+  const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, permissions: ['microphone'] });
+  const page = await ctx.newPage();
+  try {
+    await page.goto(WEB);
+    await page.waitForSelector(vis('screen-class'), { timeout: 20_000 });
+    await page.locator(vis('class-5')).click();
+    await page.locator(vis('subject-science')).click();
+    await page.waitForSelector(vis('empty-chat'));
+    await page.locator(vis('mic')).click();
+    await page.waitForFunction(() => document.body.innerText.includes('Listening'), null, { timeout: 10_000 });
+    await page.waitForTimeout(2000);
+    await page.locator(vis('mic')).click();
+    await page.waitForSelector(vis('msg-user'), { timeout: 20_000 });
+    await page.waitForSelector(vis('msg-assistant'), { timeout: 20_000 });
+  } finally {
+    await browser.close();
+  }
+});

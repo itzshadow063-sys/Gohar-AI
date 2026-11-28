@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Drawer } from '../components/chat/Drawer';
 import { MessageRow } from '../components/chat/MessageRow';
@@ -9,6 +9,7 @@ import { AppText, Banner, Icon, IconButton, StateMessage } from '../components/u
 import type { ChatMessage, ChatMeta } from '../lib/storage';
 import { useStore } from '../lib/store';
 import { useChat } from '../lib/useChat';
+import { useVoice } from '../lib/voice';
 import { colors, radius, space, TAP } from '../lib/theme';
 
 export default function ChatScreen() {
@@ -45,6 +46,13 @@ export default function ChatScreen() {
     [text, chat],
   );
 
+  const voice = useVoice(settings.bookId, store.lang, (spoken) => send(spoken));
+  useEffect(() => {
+    if (!voice.error) return;
+    const timer = setTimeout(voice.clearError, 6000);
+    return () => clearTimeout(timer);
+  }, [voice.error, voice.clearError]);
+
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
     atBottom.current = contentOffset.y + layoutMeasurement.height >= contentSize.height - 80;
@@ -68,6 +76,15 @@ export default function ChatScreen() {
   const empty = chat.messages.length === 0;
   const reportMsg = panel && typeof panel === 'object' && 'report' in panel ? panel.report : null;
   const canSend = text.trim().length > 0 && !chat.busy;
+  const voiceError = voice.error
+    ? voice.error === 'mic_denied'
+      ? t.micDenied
+      : voice.error === 'offline'
+        ? t.offline
+        : voice.error === 'failed'
+          ? t.voiceFailed
+          : voice.error.message
+    : null;
 
   return (
     <View style={[s.root, { paddingTop: insets.top }]} testID="screen-chat">
@@ -149,7 +166,8 @@ export default function ChatScreen() {
               testID="composer-input"
               value={text}
               onChangeText={setText}
-              placeholder={t.placeholder}
+              placeholder={voice.state === 'recording' ? t.listening(voice.seconds) : t.placeholder}
+              editable={voice.state === 'idle'}
               placeholderTextColor={colors.muted}
               multiline
               numberOfLines={1}
@@ -167,19 +185,37 @@ export default function ChatScreen() {
               }}
               accessibilityLabel={t.placeholder}
             />
-            <Pressable
-              testID="send"
-              accessibilityRole="button"
-              accessibilityLabel={t.send}
-              accessibilityState={{ disabled: !canSend }}
-              disabled={!canSend}
-              onPress={() => send()}
-              style={[s.send, { backgroundColor: canSend ? colors.accent : colors.surfaceStrong }]}
-            >
-              <Icon name="arrow-up" size={22} color={canSend ? colors.onAccent : colors.muted} />
-            </Pressable>
+            {canSend || chat.busy ? (
+              <Pressable
+                testID="send"
+                accessibilityRole="button"
+                accessibilityLabel={t.send}
+                accessibilityState={{ disabled: !canSend }}
+                disabled={!canSend}
+                onPress={() => send()}
+                style={[s.send, { backgroundColor: canSend ? colors.accent : colors.surfaceStrong }]}
+              >
+                <Icon name="arrow-up" size={22} color={canSend ? colors.onAccent : colors.muted} />
+              </Pressable>
+            ) : voice.state === 'working' ? (
+              <View style={[s.send, { backgroundColor: colors.surfaceStrong }]} accessibilityLabel={t.voiceWorking}>
+                <ActivityIndicator color={colors.accent} />
+              </View>
+            ) : (
+              <Pressable
+                testID="mic"
+                accessibilityRole="button"
+                accessibilityLabel={voice.state === 'recording' ? t.stopSpeaking : t.speak}
+                onPress={() => void (voice.state === 'recording' ? voice.stop() : voice.start())}
+                style={[s.send, { backgroundColor: voice.state === 'recording' ? colors.errorInk : colors.accent }]}
+              >
+                <Icon name={voice.state === 'recording' ? 'stop' : 'mic'} size={22} color={colors.onAccent} />
+              </Pressable>
+            )}
           </View>
-          <AppText style={s.disclaimer}>{t.disclaimer}</AppText>
+          <AppText testID="composer-note" style={[s.disclaimer, voiceError ? { color: colors.errorInk } : null]}>
+            {voiceError ?? (voice.state === 'recording' ? t.listening(voice.seconds) : voice.state === 'working' ? t.voiceWorking : t.disclaimer)}
+          </AppText>
         </View>
       </KeyboardAvoidingView>
 

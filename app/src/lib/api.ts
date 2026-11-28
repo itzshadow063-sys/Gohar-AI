@@ -78,6 +78,9 @@ export const api = {
     request<{ latest: string; updateAvailable: boolean; mustUpdate: boolean; url: string }>(`/v1/app-version?platform=${PLATFORM}&version=${APP_VERSION}`, { retries: 0 }),
   report: (p: { bookId: string; answerRef: number | null; question: string; answer: string; reason: string }) =>
     request<{ ok: boolean }>('/v1/report', { method: 'POST', body: p }),
+  /** Speech to text. The answer then comes from a normal chat request. */
+  transcribe: (p: { bookId: string; audio: string; seconds: number; uiLang: string }) =>
+    request<{ ok: boolean; text: string }>('/v1/transcribe', { method: 'POST', body: p, timeoutMs: 60_000, retries: 0 }),
 };
 
 

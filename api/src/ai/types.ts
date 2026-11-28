@@ -21,4 +21,6 @@ export interface AiClient {
   embed(model: string, texts: string[]): Promise<number[][]>;
   chatStream(model: string, messages: ChatMsg[], maxTokens: number): Promise<ChatStream>;
   chat(model: string, messages: ChatMsg[], maxTokens: number): Promise<{ text: string; usage: Usage | null }>;
+  /** Speech to text. audio = base64 of a short recording. */
+  transcribe(model: string, audioBase64: string, opts: { language?: string; prompt?: string }): Promise<{ text: string; language?: string }>;
 }

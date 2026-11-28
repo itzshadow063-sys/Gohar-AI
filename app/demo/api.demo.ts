@@ -4,7 +4,7 @@
  * from the sample books, so nothing is sent anywhere.
  */
 import { demoAnswer, demoCatalog } from '../demo/engine';
-import type { Catalog, ChatHandlers } from './apiTypes';
+import { ApiError, type Catalog, type ChatHandlers } from './apiTypes';
 
 export * from './apiTypes';
 
@@ -25,6 +25,11 @@ export const api = {
   report: async (_p: { bookId: string; answerRef: number | null; question: string; answer: string; reason: string }) => {
     await wait(300);
     return { ok: true };
+  },
+  transcribe: async (p: { bookId: string; audio: string; seconds: number; uiLang: string }): Promise<{ ok: boolean; text: string }> => {
+    await wait(600);
+    const message = p.uiLang === 'ur' ? 'آواز سے سوال اصل ایپ میں کام کرتا ہے۔ اس ڈیمو میں لکھ کر پوچھیں۔' : 'Voice questions work in the live app. In this demo, please type your question.';
+    throw new ApiError('http', 501, 'demo', message, { message });
   },
 };
 

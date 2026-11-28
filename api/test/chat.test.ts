@@ -294,3 +294,39 @@ describe('one-time budget for work made in advance', () => {
     expect((await admin('/admin/config', { key: 'one_time_budget_usd', value: 500 })).status).toBe(400);
   });
 });
+
+describe('voice questions', () => {
+  const say = (words: string, device = newDevice()) =>
+    SELF.fetch('https://api.test/v1/transcribe', {
+      method: 'POST',
+      headers: { 'x-device-id': device },
+      body: JSON.stringify({ bookId: 'demo-c5-science', audio: btoa(words), seconds: 3, uiLang: 'en' }),
+    });
+
+  it('turns speech into the question text', async () => {
+    const r = await say('page 63 question 2');
+    expect(r.status).toBe(200);
+    expect(((await r.json()) as { text: string }).text).toBe('page 63 question 2');
+  });
+
+  it('refuses an empty or oversized recording, and limits how often one phone can speak', async () => {
+    const empty = await SELF.fetch('https://api.test/v1/transcribe', { method: 'POST', headers: { 'x-device-id': newDevice() }, body: JSON.stringify({ audio: '' }) });
+    expect(empty.status).toBe(400);
+    const device = newDevice();
+    const codes: number[] = [];
+    for (let i = 0; i < 7; i++) codes.push((await say('hello', device)).status);
+    expect(codes.slice(0, 6).every((x) => x === 200)).toBe(true);
+    expect(codes[6]).toBe(429);
+  });
+
+  it('stops when the daily AI limit is reached', async () => {
+    await env.DB.prepare('INSERT OR REPLACE INTO spend_daily (day, micro_usd, calls) VALUES (?, ?, 0)').bind(pkDay(), 2_950_000).run();
+    try {
+      const r = await say('what is chlorophyll');
+      expect(r.status).toBe(429);
+      expect(((await r.json()) as { code: string }).code).toBe('limit');
+    } finally {
+      await env.DB.prepare('DELETE FROM spend_daily').run();
+    }
+  });
+});

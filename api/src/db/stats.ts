@@ -14,7 +14,8 @@ export type Step =
   | 'model_followup'
   | 'limit_reached'
   | 'rate_limited'
-  | 'error';
+  | 'error'
+  | 'voice';
 
 export const FREE_STEPS: Step[] = ['smalltalk', 'page_question', 'memory', 'not_in_book', 'blocked'];
 
