@@ -77,11 +77,11 @@ Everything below was tested on my side with **demo books I wrote for testing** (
 
 ## 6. Official apps in Google Play and the App Store
 
-Gohar wants official store apps on both. The steps, costs ($25 once for Google, $99 a year for Apple), the timeline and ready-to-copy listing texts are in **docs/STORES.md**. The web app still goes live first, so the QR code works for everyone on Sunday.
+Gohar wants official store apps on both, in **one trusted person's name** (no D-U-N-S number needed). The steps, costs ($25 once for Google, $99 a year for Apple), the 12-tester rule for Google, the permission letter, the timeline and ready-to-copy listing texts are in **docs/STORES.md**. The web app still goes live first, so the QR code works for everyone right away.
 
 ## 7. Reminder: Google developer verification (2027)
 
-Google is bringing in **developer verification for Android apps installed from outside the Play Store**, and it will reach Pakistan in 2027. After that, phones may refuse apps from unverified developers. **Gohar Publishers should register as a verified Android developer before then**, in the company's name, using the same signing key. Google may charge a small fee; check when you register.
+Google is bringing in **developer verification for Android apps installed from outside the Play Store**, and it will reach Pakistan in 2027. After that, phones may refuse apps from unverified developers. **The person who owns the Google Play account is verified through Google Play**, so the store app is covered. The APK from a website would need the same verification. Google may charge a small fee; check when you register.
 
 ## 8. How to use the owner tools
 

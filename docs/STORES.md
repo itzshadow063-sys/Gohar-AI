@@ -2,19 +2,29 @@
 
 The same app code builds both store apps; nothing needs to be rebuilt by hand. The builds are made in Expo's cloud service (no Mac needed). What Gohar Publishers must do itself: create the two developer accounts and pay the fees.
 
-## 1. What Gohar needs to do (accounts and fees)
+## 1. Accounts: in one person's name (chosen)
+
+Gohar decided the store accounts will be in **one trusted person's name** (not a company account). So **no D-U-N-S number is needed**. The app is still called "Gohar AI", uses Gohar's books, and says "by Gohar Publishers" in its description.
 
 | | Google Play | Apple App Store |
 |---|---|---|
-| Account | Google Play Console, **organisation** account in Gohar Publishers' name | Apple Developer Program, **organisation** account in Gohar Publishers' name |
+| Account | Google Play Console, **personal** account | Apple Developer Program, **individual** account |
 | Fee | **$25 once** | **$99 every year** |
-| Company proof | D-U-N-S number (free, from Dun & Bradstreet) and company documents | D-U-N-S number and company documents |
-| Account checks | usually a few days | usually a few days to two weeks |
-| App review | usually 1–7 days for a new app | usually 1–3 days |
+| Needed | A Gmail account, CNIC or passport, phone number, international card. Google also asks to confirm access to a **real Android phone** (Play Console app). | An Apple ID with two-step login, CNIC or passport, international card. Easiest from an **iPhone** with the Apple Developer app. |
+| Shown in the store | The developer name chosen in Play Console | The person's **legal name** as the seller |
+| Extra step | **New personal accounts must first run a closed test: at least 12 testers keep the app for 14 days** in a row, then apply for "production" (public). | none |
+| Account checks | usually a few days | usually a few days |
+| App review | usually 1–7 days | usually 1–3 days |
 
-**Why an organisation account:** the app is published as "Gohar Publishers", which parents trust. Google also requires new **personal** accounts to run a 14-day closed test with at least 12 testers before going public; organisation accounts skip that. A Google Play account also covers Google's 2027 Android developer verification.
+**Who should own the accounts:** someone Gohar trusts for the long term (for example the owner of Gohar Publishers). Whoever owns the accounts controls the app and its updates. Both stores can move the app to another account later (for example a company account), so this is not a final choice.
 
-**Getting the D-U-N-S number:** if Gohar doesn't have one yet, request it first (search "D-U-N-S number lookup"). It is free but can take several working days, and both stores need it.
+**Permission letter (important):** because the app uses Gohar Publishers' name and books but is published by a person, the stores may ask for proof of permission (Apple often does). Ask Gohar for a short signed letter on their letterhead, scanned as a PDF:
+
+> Gohar Publishers allows [full name, CNIC number] to publish the "Gohar AI" app on Google Play and the Apple App Store, using the name Gohar Publishers and the content of our books. Signed: [name, position, date, stamp]
+
+I add it to the review notes in both stores.
+
+**The 12 testers (Google):** Gohar staff, teachers, family. Each needs an Android phone and a Gmail address, joins the test with a link I prepare, installs the app and keeps it for 14 days. Collect the 12+ Gmail addresses early.
 
 Also needed:
 1. **Expo account** (free) to make the store builds.
@@ -23,11 +33,11 @@ Also needed:
 
 ## 2. Timeline
 
-- **Sunday:** the web app goes live. The QR code works for every student, on Android phones and iPhones, with no install.
-- **As soon as each account is approved:** I build, upload and send each app for review.
-- **About 1–3 weeks from now** (depending on the D-U-N-S number and account checks): both store apps are public.
+- **As soon as Cloudflare is set up:** the web app goes live. The QR code works for every student, on Android phones and iPhones, with no install.
+- **Google Play:** account checks (a few days) → closed test with 12 testers for **14 days** → apply for production → review → public. About **3–4 weeks** in total.
+- **App Store:** account checks (a few days) → build and review (1–3 days). About **1–2 weeks**.
 
-Until the Play Store app is approved, the Android APK from Gohar's website can be offered as well. Once both stores are live, the download page switches to "Get it on Google Play" and "Download on the App Store".
+Once both stores are live, the download page switches to "Get it on Google Play" and "Download on the App Store".
 
 ## 3. Builds (Claude runs these with you)
 
