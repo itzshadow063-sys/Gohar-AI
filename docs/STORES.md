@@ -101,7 +101,7 @@ Set `EXPO_PUBLIC_API_URL` in `app/eas.json` to the live API address first.
 - **Export compliance:** already set in the app (it uses only standard encryption), so Apple won't ask.
 
 **Screenshots needed**
-- Google: at least 2 phone screenshots, a 512 × 512 icon, and a 1024 × 500 feature graphic.
+- Google: at least 2 phone screenshots, a 512 × 512 icon (ready: `store/play-icon-512.png`), and a 1024 × 500 feature graphic.
 - Apple: iPhone 6.9-inch screenshots (1320 × 2868), at least 1. The app is iPhone-only (not iPad), so no iPad screenshots are needed.
 - Claude can make these from the live app once real books are loaded.
 

@@ -27,7 +27,7 @@ Everything below was tested on my side with **demo books I wrote for testing** (
 3. **ARL.** Your `D:\ARL technology` folder can't be reached from this cloud session, so I couldn't read how ARL works. The connection in `api/src/ai/arl.ts` is my **best guess** and is switched to "shadow" (measure only). If ARL fails, students always get the answer straight from the model. **No ARL saving has been measured.** I won't quote one until it is.
 4. **Android APK.** Not built or signed yet (Sunday). Not tested on a real phone.
 5. **The "search the book" thresholds** (`search_low` 0.38, `match_threshold` 0.90) are starting values. They must be tuned on real books after the model test.
-6. **Brand.** The logo is a placeholder "G" mark and the colour is a placeholder green (#0E6B4F). Send the logo file and I'll swap both. It's one setting.
+6. **Brand.** The Gohar AI logo is new: a gold gem (گوہر) rising from an open book, with a small sparkle for AI, in emerald green and gold. It's used for the app icon, the loading screen, the header, the web page and the store icon. If Gohar Publishers has an official logo or colour that must be used instead, send it: everything is made from one drawing (`scripts/brand.mjs`), so changing it takes minutes.
 7. **Prices.** The AI prices in the settings come from Cloudflare's price page, checked tonight: chat model $0.051 in / $0.335 out per million tokens; Gemma 4 $0.10 in / $0.30 out (from third-party sites, needs checking). The real bill must be compared with the owner page after day one.
 
 ## 3. Money
@@ -59,7 +59,7 @@ Everything below was tested on my side with **demo books I wrote for testing** (
 1. **Cloudflare:** a **free** account and an **API token** pasted into the secure form I show you (never in the chat). This is the main blocker. Then, for AI beyond the free daily amount: in the dashboard, open **AI → AI Gateway**, create a gateway named **gohar-ai** (switch request logging off: students' questions don't need to be kept there), set it to pay with **credits** ("Unified billing"), and load **$20** of credits. Tell me when it's done and I'll switch Gohar AI to use it (one setting). The menu names may differ slightly; tell me what you see.
 2. **GitHub:** done: the code is at github.com/itzshadow063-sys/Gohar-AI. It is **public**; switch it to private (repo Settings → Danger Zone → Change visibility), then I'll upload the newest changes.
 3. **Your Windows PC:** open the Claude desktop app → Settings → Claude Code → Remote Control, and share the **books folder** and `D:\ARL technology`. Then I can run the book script with you and read ARL.
-4. **Logo file** (PNG, transparent background).
+4. **Logo:** look at the new Gohar AI logo and loading screen and say if Gohar likes them (or send Gohar's official logo).
 
 ## 5. Plan
 

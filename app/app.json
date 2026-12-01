@@ -18,8 +18,10 @@
       "package": "com.goharpublishers.ai",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
-        "foregroundImage": "./assets/android-icon-foreground.png"
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png",
+        "backgroundColor": "#0E6B4F"
       },
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "resize",
@@ -38,7 +40,7 @@
       "shortName": "Gohar AI",
       "lang": "en",
       "themeColor": "#FFFFFF",
-      "backgroundColor": "#FFFFFF",
+      "backgroundColor": "#0E6B4F",
       "description": "Gohar AI study helper for Gohar Publishers' books"
     },
     "plugins": [
@@ -53,9 +55,9 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "imageWidth": 160,
+          "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#FFFFFF"
+          "backgroundColor": "#0E6B4F"
         }
       ],
       [

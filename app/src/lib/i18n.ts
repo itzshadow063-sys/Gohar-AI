@@ -2,6 +2,7 @@ export type UiLang = 'en' | 'ur';
 
 const en = {
   tagline: 'Your study helper for Gohar books',
+  publisher: 'Gohar Publishers',
   chooseClass: 'Choose your class',
   chooseSubject: 'Choose your subject',
   chooseBook: 'Which book do you have?',
@@ -73,6 +74,7 @@ type Strings = typeof en;
 
 const ur: Strings = {
   tagline: 'گوہر کتابوں کے لیے آپ کا پڑھائی کا مددگار',
+  publisher: 'گوہر پبلشرز',
   chooseClass: 'اپنی جماعت چنیں',
   chooseSubject: 'اپنا مضمون چنیں',
   chooseBook: 'آپ کے پاس کون سی کتاب ہے؟',

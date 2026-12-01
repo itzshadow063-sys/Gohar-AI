@@ -1,11 +1,11 @@
 /**
- * One place for the brand. When Gohar's logo file arrives, change ACCENT
- * (and ACCENT_SOFT) to the logo colour and replace assets/logo.png.
+ * One place for the brand. The logo, app icons and loading screen are drawn by
+ * scripts/brand.mjs (a gem rising from an open book, emerald and gold).
  */
 export const APP_NAME = 'Gohar AI';
 export const PUBLISHER = 'Gohar Publishers';
 
-const ACCENT = '#0E6B4F'; // placeholder until the logo colour is confirmed
+const ACCENT = '#0E6B4F'; // emerald, same as the logo
 const ACCENT_SOFT = '#E7F2EE';
 
 export const colors = {
@@ -25,6 +25,15 @@ export const colors = {
   errorBg: '#FDECEC',
   errorInk: '#9B1C1C',
   overlay: 'rgba(16, 19, 23, 0.38)',
+};
+
+/** Brand colours (logo and loading screen). Made with scripts/brand.mjs. */
+export const brand = {
+  green: '#0E6B4F',
+  gold: '#F2C65A',
+  onGreen: '#FFFFFF',
+  onGreenSoft: 'rgba(255, 255, 255, 0.82)',
+  onGreenFaint: 'rgba(255, 255, 255, 0.62)',
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };

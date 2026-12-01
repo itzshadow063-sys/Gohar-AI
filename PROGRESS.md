@@ -48,7 +48,7 @@ No pictures, no generated documents, no teacher mode. Removed from app, server, 
 
 ## Blocked on the owner (tomorrow)
 - Cloudflare API token (deploy, D1, model test). Free Workers plan; AI from the free daily amount, then prepaid AI Gateway credits ($20 top-up). Set ai_gateway_id once the owner has created the gateway.
-- Gohar logo file + brand colour (placeholder "G" mark and green #0E6B4F in use).
+- Owner to approve the new Gohar AI logo (or send Gohar's official one).
 - Books folder on the Windows PC + Tesseract for Urdu OCR if needed.
 - ARL repo (D:\ARL technology) not reachable from the cloud: protocol in api/src/ai/arl.ts is an assumption.
 - GitHub repo for the code (cloud session cannot create one).
@@ -59,3 +59,8 @@ No pictures, no generated documents, no teacher mode. Removed from app, server, 
 - Cloudflare "no money" errors (3036 free allocation, 402 / insufficient credits) become CapReached('credits'): students get the daily-limit reply, backup model is not tried, the reserve is refunded, step `no_credit` is counted and the owner page shows a red box.
 - Free plan = 10 ms CPU per request. Vector search rebuilt: 128-byte sign-bit fingerprints (`bits` column, migration 0004) for a short list (24 passages / 10 saved answers), exact int8 cosine only for those + FTS hits. Bench: 1-8 ms per search up to 3,000 passages (was 17-35 ms). Must be confirmed on the live CPU-time metric.
 - R2 binding removed (store apps instead of APK download); release-apk.sh explains how to switch it back on.
+
+## 1 Dec 2026: logo and loading screen
+- New mark: gold faceted gem (گوہر = gem) rising from an open book, AI sparkle; emerald #0E6B4F + gold. One drawing in scripts/brand.mjs makes every file: iOS/store icon (square, no transparency), Android adaptive icon (foreground, gradient background, monochrome for themed icons), splash icon, header tile, favicon, Play Store 512 icon, the site pages' logo, and app/public/index.html.
+- Loading screen is one design in three places: native splash (green + mark, imageWidth 200) -> web first page (public/index.html, shows before the JS arrives) -> app splash (src/app/index.tsx: name, tagline EN/UR, pulsing gold dots, "Gohar Publishers"; respects reduce-motion). The web first page stays on top until the app's own mark has loaded, then fades (src/lib/webLoader.ts).
+- PNGs shrunk losslessly (256-colour versions showed rings in the glow). make_placeholder_icons.py removed.
