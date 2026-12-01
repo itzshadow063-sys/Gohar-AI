@@ -65,7 +65,10 @@ export async function transcribeRoute(c: ReqCtx): Promise<Response> {
     await logStep(c.db, 'voice');
     return json({ ok: true, text: text.slice(0, 1000) });
   } catch (e) {
-    if (e instanceof CapReached) return json({ ok: false, code: 'limit', message: R.limitReached(uiLang) }, 429);
+    if (e instanceof CapReached) {
+      if (e.reason === 'credits') await logStep(c.db, 'no_credit');
+      return json({ ok: false, code: 'limit', message: R.limitReached(uiLang) }, 429);
+    }
     console.error('transcribe failed', e instanceof Error ? e.message : e);
     return json({ ok: false, code: 'voice_failed', message: uiLang === 'ur' ? 'آواز سمجھ نہیں آئی۔ دوبارہ بولیں یا لکھ کر پوچھیں۔' : "Sorry, I couldn't hear that. Please try again or type your question." }, 502);
   }

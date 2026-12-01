@@ -16,8 +16,9 @@
       "migrations_dir": "migrations"
     }
   ],
-  // Android APK files (too big for Pages). Create with: wrangler r2 bucket create gohar-ai-files
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "gohar-ai-files" }],
+  // No R2 file bucket: the apps come from Google Play and the App Store, so the free
+  // Workers plan is enough. To serve an Android APK from /download later, switch R2 on and add:
+  //   "r2_buckets": [{ "binding": "FILES", "bucket_name": "gohar-ai-files" }],
   "triggers": { "crons": ["15 19 * * *"] },
   "vars": {
     "ENVIRONMENT": "production",

@@ -13,6 +13,8 @@ export type Step =
   | 'model'
   | 'model_followup'
   | 'limit_reached'
+  /** Cloudflare refused: free daily amount and prepaid AI credits used up. */
+  | 'no_credit'
   | 'rate_limited'
   | 'error'
   | 'voice';

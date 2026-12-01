@@ -143,7 +143,7 @@ async function modelReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, 
     res = await streamAnswer(rc, messages, maxTokens, input.message);
   } catch (e) {
     if (e instanceof CapReached) {
-      await logStep(rc.db, 'limit_reached');
+      await logStep(rc.db, e.reason === 'credits' ? 'no_credit' : 'limit_reached');
       return { source: 'limit', lang, text: R.limitReached(lang) };
     }
     await logStep(rc.db, 'error');

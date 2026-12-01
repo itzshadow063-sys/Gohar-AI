@@ -14,6 +14,8 @@ export interface Config {
   backup_model: string;
   embed_model: string;
   speech_model: string;
+  /** Cloudflare AI Gateway that pays with the prepaid AI credits. '' = call Workers AI directly. */
+  ai_gateway_id: string;
   daily_cap_usd: number;
   /** One-time budget for work made in advance. Set by the owner after approving the cost. */
   one_time_budget_usd: number;
@@ -35,6 +37,7 @@ export const DEFAULT_CONFIG: Config = {
   backup_model: '@cf/google/gemma-4-26b-a4b-it',
   embed_model: '@cf/baai/bge-m3',
   speech_model: '@cf/openai/whisper-large-v3-turbo',
+  ai_gateway_id: '',
   daily_cap_usd: 2.95,
   one_time_budget_usd: 0,
   arl_mode: 'shadow',
@@ -60,6 +63,9 @@ export const DEFAULT_CONFIG: Config = {
   },
 };
 
+/** AI Gateway names: lowercase letters, digits and dashes. */
+export const GATEWAY_ID_RE = /^$|^[a-z0-9][a-z0-9-]{0,63}$/;
+
 /** The spending cap can never be set above this, whatever is in the database. */
 export const HARD_MAX_DAILY_USD = 2.95;
 
@@ -79,6 +85,7 @@ export async function loadConfig(db: D1Database, now = Date.now()): Promise<Conf
     }
   }
   cfg.daily_cap_usd = Math.min(Number(cfg.daily_cap_usd) || 0, HARD_MAX_DAILY_USD);
+  if (typeof cfg.ai_gateway_id !== 'string' || !GATEWAY_ID_RE.test(cfg.ai_gateway_id)) cfg.ai_gateway_id = '';
   cache = { at: now, cfg };
   return cfg;
 }

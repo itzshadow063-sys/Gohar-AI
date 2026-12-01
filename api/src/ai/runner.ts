@@ -5,7 +5,7 @@ import { estimateTokens } from '../text/normalize';
 import { pkDay } from '../time';
 import { arlComplete, arlConfigured, arlStream, recordArl } from './arl';
 import { FakeAiClient } from './fake';
-import type { AiClient, ChatMsg, Usage } from './types';
+import { CapReached, type AiClient, type ChatMsg, type Usage } from './types';
 import { WorkersAiClient } from './workers';
 import { unit } from '../vectors';
 
@@ -26,19 +26,16 @@ export interface RunCtx {
 
 let fakeSingleton: FakeAiClient | null = null;
 
-export function getAi(env: Env): AiClient {
+/** gatewayId: the AI Gateway that pays with the prepaid AI credits ('' = no gateway). */
+export function getAi(env: Env, gatewayId = ''): AiClient {
   if (env.AI_FAKE === '1' && env.ENVIRONMENT !== 'production') {
     fakeSingleton ??= new FakeAiClient();
     return fakeSingleton;
   }
-  return new WorkersAiClient(env.AI);
+  return new WorkersAiClient(env.AI, gatewayId);
 }
 
-export class CapReached extends Error {
-  constructor() {
-    super('daily AI limit reached');
-  }
-}
+export { CapReached };
 
 function inTokens(messages: ChatMsg[]): number {
   return messages.reduce((n, m) => n + estimateTokens(m.content) + 4, 0);
@@ -111,6 +108,7 @@ export async function streamAnswer(rc: RunCtx, messages: ChatMsg[], maxTokens: n
         break;
       } catch (e) {
         lastErr = e;
+        if (e instanceof CapReached) break; // no credit left: the backup model would be refused too
       }
     }
     if (!stream) {
@@ -188,6 +186,7 @@ export async function completeAnswer(
       return { text: r.text, model: m, usage, costUsd };
     } catch (e) {
       lastErr = e;
+      if (e instanceof CapReached) break;
     }
   }
   await settle(db, reserved, 0, Date.now(), rc.ledger);

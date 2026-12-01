@@ -20,7 +20,7 @@ export async function makeCtx(env: Env, req: Request, exec: ExecutionContext): P
   return {
     env,
     db: env.DB,
-    ai: getAi(env),
+    ai: getAi(env, cfg.ai_gateway_id),
     cfg,
     req,
     url: new URL(req.url),

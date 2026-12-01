@@ -1,7 +1,7 @@
 import type { Lang } from '../env';
 import { normalize } from '../text/normalize';
 import { numbersSignature } from '../text/numbers';
-import { cosine, quantize, unpack, type PackedVec } from '../vectors';
+import { closest, cosine, fingerprint, fingerprintWords, quantize, readFingerprint, unpack } from '../vectors';
 
 /**
  * Shared answer memory. Every answer the model writes for a self-contained
@@ -30,16 +30,23 @@ export interface MemoryKey {
 
 const USABLE = "status IN ('live','approved')";
 const MAX_CANDIDATES = 3000;
+/** Saved answers that get the full (exact) comparison after the fingerprint short list. */
+const SHORTLIST = 10;
 
 /**
- * Saved-answer vectors are kept in memory for 2 minutes per book, language and
+ * Saved-answer fingerprints are kept in memory for 2 minutes per book, language and
  * number pattern, so a busy book does not read thousands of rows for every
  * question. Whether an answer is still usable (not reported or removed) is
  * always checked in the database before it is shown.
  */
 const VEC_TTL_MS = 120_000;
 const VEC_CACHE_MAX = 300;
-const vecCache = new Map<string, { at: number; rows: { id: number; vec: PackedVec }[] }>();
+interface Prints {
+  ids: Int32Array;
+  words: number;
+  prints: Uint32Array;
+}
+const vecCache = new Map<string, { at: number; rows: Prints }>();
 
 function vecKey(key: MemoryKey, sig: string): string {
   return [key.bookId, key.lang, key.model, key.textVersion, sig].join('|');
@@ -53,20 +60,24 @@ export function clearMemoryCache(): void {
   vecCache.clear();
 }
 
-async function candidates(db: D1Database, key: MemoryKey, sig: string, now: number): Promise<{ id: number; vec: PackedVec }[]> {
+async function candidates(db: D1Database, key: MemoryKey, sig: string, now: number): Promise<Prints> {
   const k = vecKey(key, sig);
   const hit = vecCache.get(k);
   if (hit && now - hit.at < VEC_TTL_MS) return hit.rows;
   const { results } = await db
     .prepare(
-      `SELECT id, embedding FROM answers
-       WHERE book_id = ?1 AND lang = ?2 AND numbers_sig = ?3 AND ${USABLE} AND embedding IS NOT NULL
+      `SELECT id, bits FROM answers
+       WHERE book_id = ?1 AND lang = ?2 AND numbers_sig = ?3 AND ${USABLE} AND bits IS NOT NULL
          AND book_text_version = ?4 AND (kind = 'exercise' OR model = ?5)
        ORDER BY hits DESC LIMIT ${MAX_CANDIDATES}`,
     )
     .bind(key.bookId, key.lang, sig, key.textVersion, key.model)
-    .all<{ id: number; embedding: ArrayBuffer | number[] }>();
-  const rows = results.map((r) => ({ id: r.id, vec: unpack(r.embedding) }));
+    .all<{ id: number; bits: string }>();
+  const words = results.length ? results[0]!.bits.length / 8 : 0;
+  const ok = results.filter((r) => r.bits.length === words * 8);
+  const prints = new Uint32Array(ok.length * words);
+  ok.forEach((r, i) => readFingerprint(r.bits, prints, i * words, words));
+  const rows: Prints = { ids: Int32Array.from(ok.map((r) => r.id)), words, prints };
   if (vecCache.size >= VEC_CACHE_MAX) {
     const oldest = [...vecCache.entries()].sort((a, b) => a[1].at - b[1].at)[0];
     if (oldest) vecCache.delete(oldest[0]);
@@ -102,23 +113,20 @@ export async function findSaved(
   if (exact) return { ...exact, score: 1 };
 
   if (!queryVec) return null;
-  const scored: { id: number; score: number }[] = [];
-  for (const r of await candidates(db, key, sig, Date.now())) {
-    const s = cosine(queryVec, r.vec);
-    if (s >= threshold) scored.push({ id: r.id, score: s });
-  }
-  if (!scored.length) return null;
-  const top = scored.sort((a, b) => b.score - a.score).slice(0, 5);
-  // Check in the database that the best matches are still usable (not reported or removed).
+  const c = await candidates(db, key, sig, Date.now());
+  if (!c.ids.length || c.words !== Math.ceil(queryVec.length / 32)) return null;
+  const short = closest(fingerprintWords(queryVec), c.prints, c.ids.length, SHORTLIST).map((i) => c.ids[i]!);
+  // Exact comparison for the short list, and a check that each is still usable (not reported or removed).
   const { results: rows } = await db
-    .prepare(`SELECT id, answer, question, kind FROM answers WHERE id IN (${top.map(() => '?').join(',')}) AND ${USABLE}`)
-    .bind(...top.map((t) => t.id))
-    .all<{ id: number; answer: string; question: string; kind: 'exercise' | 'chat' }>();
-  for (const t of top) {
-    const row = rows.find((r) => r.id === t.id);
-    if (row) return { ...row, score: t.score };
+    .prepare(`SELECT id, answer, question, kind, embedding FROM answers WHERE id IN (${short.map(() => '?').join(',')}) AND ${USABLE} AND embedding IS NOT NULL`)
+    .bind(...short)
+    .all<{ id: number; answer: string; question: string; kind: 'exercise' | 'chat'; embedding: ArrayBuffer | number[] }>();
+  let best: SavedAnswer | null = null;
+  for (const r of rows) {
+    const score = cosine(queryVec, unpack(r.embedding));
+    if (score >= threshold && (!best || score > best.score)) best = { id: r.id, answer: r.answer, question: r.question, kind: r.kind, score };
   }
-  return null;
+  return best;
 }
 
 export async function recordHit(db: D1Database, id: number, now = Date.now()): Promise<void> {
@@ -135,8 +143,8 @@ export async function saveChatAnswer(
 ): Promise<number | null> {
   const row = await db
     .prepare(
-      `INSERT INTO answers (book_id, lang, kind, question, question_norm, numbers_sig, embedding, answer, model, book_text_version, created_at)
-       VALUES (?1, ?2, 'chat', ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+      `INSERT INTO answers (book_id, lang, kind, question, question_norm, numbers_sig, embedding, answer, model, book_text_version, created_at, bits)
+       VALUES (?1, ?2, 'chat', ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
        ON CONFLICT DO NOTHING
        RETURNING id`,
     )
@@ -151,6 +159,7 @@ export async function saveChatAnswer(
       key.model,
       key.textVersion,
       now,
+      queryVec ? fingerprint(queryVec) : null,
     )
     .first<{ id: number }>();
   if (row?.id) vecCache.delete(vecKey(key, numbersSignature(question)));
@@ -211,8 +220,8 @@ export async function saveExerciseAnswer(
     .run();
   const row = await db
     .prepare(
-      `INSERT INTO answers (book_id, lang, kind, question, question_norm, numbers_sig, embedding, answer, printed_page, question_no, model, book_text_version, created_at)
-       VALUES (?1, ?2, 'exercise', ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12) RETURNING id`,
+      `INSERT INTO answers (book_id, lang, kind, question, question_norm, numbers_sig, embedding, answer, printed_page, question_no, model, book_text_version, created_at, bits)
+       VALUES (?1, ?2, 'exercise', ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13) RETURNING id`,
     )
     .bind(
       p.bookId,
@@ -227,6 +236,7 @@ export async function saveExerciseAnswer(
       p.model,
       p.textVersion,
       now,
+      p.vec ? fingerprint(p.vec) : null,
     )
     .first<{ id: number }>();
   forgetBook(p.bookId);

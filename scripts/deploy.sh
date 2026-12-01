@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# Deploys Gohar AI to Cloudflare: database, file bucket, secrets, API, web app and download page.
+# Deploys Gohar AI to Cloudflare: database, secrets, API, web app and download page.
 # Safe to run again: it only creates what is missing.
 #
-# Needs: a Cloudflare API token in CLOUDFLARE_API_TOKEN (or one provided by the environment),
-#        and the Workers Paid plan ($5/month) on the account.
+# Needs: a Cloudflare API token in CLOUDFLARE_API_TOKEN (or one provided by the environment).
+#        Works on the FREE Workers plan: no card, no subscription.
+# Optional: AI_GATEWAY_ID=gohar-ai  sends AI calls through that AI Gateway, so they are paid
+#        from the prepaid AI credits once the free daily amount is used. Create the gateway and
+#        load the credits in the Cloudflare dashboard first. Without it, AI uses only the free
+#        daily amount, and students see the "daily limit" message when that runs out.
 # Never prints secrets. The admin token is written to secrets/admin-token.txt (not in git).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -33,9 +37,13 @@ const fs=require("fs");const p="wrangler.jsonc";let s=fs.readFileSync(p,"utf8");
 s=s.replace(/"database_id": "[^"]*"/, `"database_id": "${process.argv[1]}"`);fs.writeFileSync(p,s);' "$DB_ID"
 $W d1 migrations apply gohar-ai --remote
 
-step "File bucket for the Android app (R2)"
-if ! $W r2 bucket list 2>/dev/null | grep -q "gohar-ai-files"; then
-  $W r2 bucket create gohar-ai-files || echo "Could not create the R2 bucket (R2 may need to be switched on in the Cloudflare dashboard). The web app still works."
+step "AI credits (AI Gateway)"
+if [[ -n "${AI_GATEWAY_ID:-}" ]]; then
+  [[ "$AI_GATEWAY_ID" =~ ^[a-z0-9][a-z0-9-]{0,63}$ ]] || { echo "AI_GATEWAY_ID must be the gateway name: lowercase letters, digits and dashes."; exit 1; }
+  $W d1 execute gohar-ai --remote --command "INSERT OR REPLACE INTO config (key, value) VALUES ('ai_gateway_id', '\"$AI_GATEWAY_ID\"')" >/dev/null
+  echo "AI calls go through the AI Gateway \"$AI_GATEWAY_ID\" (prepaid credits)."
+else
+  echo "No AI Gateway set: AI uses Cloudflare's free daily amount only."
 fi
 
 step "Deploying the API (first time it starts without secrets for a few seconds)"

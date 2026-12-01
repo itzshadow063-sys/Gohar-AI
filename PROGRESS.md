@@ -47,8 +47,15 @@ No pictures, no generated documents, no teacher mode. Removed from app, server, 
 - https://claude.ai/artifact/X98DVqJBMf7Ju4uiNvSbfo (screenshots of every screen/state, Friday night)
 
 ## Blocked on the owner (tomorrow)
-- Cloudflare API token (deploy, D1, model test). Workers Paid plan ($5/month).
+- Cloudflare API token (deploy, D1, model test). Free Workers plan; AI from the free daily amount, then prepaid AI Gateway credits ($20 top-up). Set ai_gateway_id once the owner has created the gateway.
 - Gohar logo file + brand colour (placeholder "G" mark and green #0E6B4F in use).
 - Books folder on the Windows PC + Tesseract for Urdu OCR if needed.
 - ARL repo (D:\ARL technology) not reachable from the cloud: protocol in api/src/ai/arl.ts is an assumption.
 - GitHub repo for the code (cloud session cannot create one).
+
+## 1 Dec 2026: free plan + prepaid AI credits (no card bound to Cloudflare)
+- Owner wants credits, not a card on file: Cloudflare free Workers plan + AI Gateway prepaid credits (Unified Billing, 5% fee).
+- New setting `ai_gateway_id` (default ''): every Workers AI call passes `{ gateway: { id } }`. deploy.sh sets it from AI_GATEWAY_ID.
+- Cloudflare "no money" errors (3036 free allocation, 402 / insufficient credits) become CapReached('credits'): students get the daily-limit reply, backup model is not tried, the reserve is refunded, step `no_credit` is counted and the owner page shows a red box.
+- Free plan = 10 ms CPU per request. Vector search rebuilt: 128-byte sign-bit fingerprints (`bits` column, migration 0004) for a short list (24 passages / 10 saved answers), exact int8 cosine only for those + FTS hits. Bench: 1-8 ms per search up to 3,000 passages (was 17-35 ms). Must be confirmed on the live CPU-time metric.
+- R2 binding removed (store apps instead of APK download); release-apk.sh explains how to switch it back on.

@@ -7,6 +7,12 @@ APK="$1"; VERSION="$2"
 [[ -f "$APK" ]] || { echo "APK not found: $APK"; exit 1; }
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version must look like 1.0.1"; exit 1; }
 cd "$ROOT/api"
+# Optional: the main plan is Google Play and the App Store. Serving an APK needs R2 (Cloudflare's
+# file storage; its free amount is enough) switched on in the dashboard, and the "r2_buckets"
+# line in api/wrangler.jsonc un-commented, then scripts/deploy.sh run again.
+if ! grep -qE '^\s*"r2_buckets"' wrangler.jsonc; then
+  echo "The APK file bucket (R2) is not set up. See the note at the top of this script."; exit 1
+fi
 NAME="gohar-ai-$VERSION.apk"
 npx wrangler r2 object put "gohar-ai-files/apk/$NAME" --file "$APK" --content-type application/vnd.android.package-archive --remote
 API_URL=$(grep -oE "https://[a-z0-9.-]+\.workers\.dev" "$ROOT/secrets/deploy.log" | head -1)

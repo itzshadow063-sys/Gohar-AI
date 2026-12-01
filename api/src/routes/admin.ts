@@ -2,7 +2,7 @@ import { CapReached, completeAnswer, embedMany } from '../ai/runner';
 import { isAdmin } from '../auth';
 import { buildMessages, maxTokensFor, systemPrompt } from '../chat/prompts';
 import { clearSmallTalkCache } from '../chat/pipeline';
-import { clearConfigCache, HARD_MAX_DAILY_USD } from '../config';
+import { clearConfigCache, GATEWAY_ID_RE, HARD_MAX_DAILY_USD } from '../config';
 import { clearBookCache, getBook } from '../db/books';
 import { clearBookMemory, reviewAnswer, saveExerciseAnswer } from '../db/memory';
 import { clearSearchCache, pagePassages, searchBook } from '../db/search';
@@ -11,7 +11,7 @@ import { FREE_STEPS } from '../db/stats';
 import type { Lang } from '../env';
 import { HttpError, json, readJson, str } from '../http';
 import { detectLang, normalize } from '../text/normalize';
-import { quantize } from '../vectors';
+import { fingerprint, quantize } from '../vectors';
 import type { ReqCtx } from './context';
 import { ADMIN_HTML } from './admin-page';
 
@@ -142,7 +142,7 @@ async function books(c: ReqCtx): Promise<Response> {
         (SELECT COUNT(*) FROM pages p WHERE p.book_id = b.id) AS pages,
         (SELECT COUNT(*) FROM questions q WHERE q.book_id = b.id) AS questions,
         (SELECT COUNT(*) FROM passages s WHERE s.book_id = b.id) AS passages,
-        (SELECT COUNT(*) FROM passages s WHERE s.book_id = b.id AND s.embedding IS NULL) AS passages_not_embedded,
+        (SELECT COUNT(*) FROM passages s WHERE s.book_id = b.id AND s.bits IS NULL) AS passages_not_embedded,
         (SELECT COUNT(*) FROM answers a WHERE a.book_id = b.id AND a.kind = 'exercise' AND a.status IN ('live','approved')) AS exercise_answers,
         (SELECT COUNT(*) FROM answers a WHERE a.book_id = b.id AND a.kind = 'chat' AND a.status IN ('live','approved')) AS saved_chat_answers
        FROM books b ORDER BY b.class_id, b.subject_id`,
@@ -152,7 +152,7 @@ async function books(c: ReqCtx): Promise<Response> {
 }
 
 const CONFIG_KEYS = new Set([
-  'chat_model', 'backup_model', 'embed_model', 'speech_model', 'daily_cap_usd', 'arl_mode', 'arl_timeout_ms', 'match_threshold',
+  'chat_model', 'backup_model', 'embed_model', 'speech_model', 'ai_gateway_id', 'daily_cap_usd', 'arl_mode', 'arl_timeout_ms', 'match_threshold',
   'one_time_budget_usd', 'search_high', 'search_low', 'chat_per_minute', 'chat_per_day',
   'ip_per_minute', 'max_answer_words', 'prices', 'app_version',
 ]);
@@ -165,6 +165,9 @@ async function setConfig(c: ReqCtx): Promise<Response> {
   }
   if (b.key === 'one_time_budget_usd' && !(typeof b.value === 'number' && b.value >= 0 && b.value <= HARD_MAX_ONE_TIME_USD)) {
     throw new HttpError(400, 'bad_request', `one_time_budget_usd must be between 0 and ${HARD_MAX_ONE_TIME_USD}`);
+  }
+  if (b.key === 'ai_gateway_id' && !(typeof b.value === 'string' && GATEWAY_ID_RE.test(b.value))) {
+    throw new HttpError(400, 'bad_request', 'ai_gateway_id must be the gateway name (lowercase letters, digits, dashes) or "" for none');
   }
   if (b.key === 'arl_mode' && !['off', 'shadow', 'active'].includes(String(b.value))) throw new HttpError(400, 'bad_request', 'arl_mode must be off, shadow or active');
   await c.db.prepare('INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)').bind(b.key, JSON.stringify(b.value)).run();
@@ -190,18 +193,18 @@ async function embedBook(c: ReqCtx): Promise<Response> {
   const b = await readJson<{ bookId?: string; batch?: number }>(c.req);
   const bookId = str(b.bookId, 'bookId', 1, 80);
   const batch = Math.min(Math.max(Number(b.batch) || 50, 1), 100);
-  const { results } = await c.db.prepare('SELECT id, text FROM passages WHERE book_id = ? AND embedding IS NULL LIMIT ?').bind(bookId, batch).all<{ id: number; text: string }>();
+  const { results } = await c.db.prepare('SELECT id, text FROM passages WHERE book_id = ? AND bits IS NULL LIMIT ?').bind(bookId, batch).all<{ id: number; text: string }>();
   if (results.length) {
     try {
       const vecs = await embedMany(c, results.map((r) => r.text.slice(0, 2000)));
-      await c.db.batch(results.map((r, i) => c.db.prepare('UPDATE passages SET embedding = ? WHERE id = ?').bind(quantize(vecs[i]!), r.id)));
+      await c.db.batch(results.map((r, i) => c.db.prepare('UPDATE passages SET embedding = ?, bits = ? WHERE id = ?').bind(quantize(vecs[i]!), fingerprint(vecs[i]!), r.id)));
     } catch (e) {
       if (e instanceof CapReached) return json({ ok: false, code: 'limit', message: 'One-time budget used up' }, 429);
       throw e;
     }
   }
   clearSearchCache(bookId);
-  const left = await c.db.prepare('SELECT COUNT(*) AS n FROM passages WHERE book_id = ? AND embedding IS NULL').bind(bookId).first<{ n: number }>();
+  const left = await c.db.prepare('SELECT COUNT(*) AS n FROM passages WHERE book_id = ? AND bits IS NULL').bind(bookId).first<{ n: number }>();
   return json({ ok: true, done: results.length, remaining: left?.n ?? 0 });
 }
 

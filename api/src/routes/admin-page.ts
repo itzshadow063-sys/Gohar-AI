@@ -9,7 +9,7 @@ header{padding:16px;border-bottom:1px solid var(--line);display:flex;gap:12px;al
 h1{font-size:18px;margin:0 12px 0 0}nav button{background:none;border:0;padding:10px 12px;border-radius:8px;cursor:pointer;font:inherit;color:var(--muted)}
 nav button.on{background:var(--soft);color:var(--ink);font-weight:600}main{padding:16px;max-width:1100px;margin:auto}
 table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
-th{font-weight:600;color:var(--muted);font-size:13px}.card{border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 16px}
+th{font-weight:600;color:var(--muted);font-size:13px}.card{border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 16px}.warn{border-color:#c0392b;background:#fdf1ef}
 .big{font-size:28px;font-weight:700}.muted{color:var(--muted)}button.act{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;margin:2px}
 button.primary{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 14px;cursor:pointer}
 input,select,textarea{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px}textarea{width:100%;min-height:80px}
@@ -33,8 +33,9 @@ const t=days[0]?.[1]||{free:0,paid:0,steps:{},usd:0};
 return '<div class="grid"><div class="card"><div class="muted">Spent today</div><div class="big">$'+s.today_spent_usd.toFixed(3)+'</div><div class="muted">limit $'+s.daily_cap_usd+'</div></div>'+
 '<div class="card"><div class="muted">Free answers today</div><div class="big">'+t.free+'</div></div><div class="card"><div class="muted">AI answers today</div><div class="big">'+t.paid+'</div></div>'+
 '<div class="card"><div class="muted">ARL mode</div><div class="big">'+esc(s.arl_mode)+'</div></div></div>'+
-'<div class="card"><b>Messages by step (last 14 days)</b><table><tr><th>Day</th><th>Small talk</th><th>Page/question</th><th>Saved memory</th><th>Not in book</th><th>Blocked</th><th>AI</th><th>AI follow-up</th><th>Limit</th><th>Spent</th></tr>'+
-days.map(([d,v])=>'<tr><td>'+d+'</td>'+['smalltalk','page_question','memory','not_in_book','blocked','model','model_followup','limit_reached'].map(k=>'<td>'+(v.steps[k]||0)+'</td>').join('')+'<td>$'+v.usd.toFixed(3)+'</td></tr>').join('')+'</table></div>'},
+(t.steps.no_credit?'<div class="card warn"><b>Cloudflare AI credits are used up.</b> '+t.steps.no_credit+' messages today got the daily-limit reply because Cloudflare refused the AI call. Saved answers still work. Top up the AI credits in your Cloudflare account.</div>':'')+
+'<div class="card"><b>Messages by step (last 14 days)</b><table><tr><th>Day</th><th>Small talk</th><th>Page/question</th><th>Saved memory</th><th>Not in book</th><th>Blocked</th><th>AI</th><th>AI follow-up</th><th>Limit</th><th>No credit</th><th>Spent</th></tr>'+
+days.map(([d,v])=>'<tr><td>'+d+'</td>'+['smalltalk','page_question','memory','not_in_book','blocked','model','model_followup','limit_reached','no_credit'].map(k=>'<td>'+(v.steps[k]||0)+'</td>').join('')+'<td>$'+v.usd.toFixed(3)+'</td></tr>').join('')+'</table></div>'},
 async answers(){const r=await api('/admin/answers/top?limit=100');return '<p class="muted">Most-used saved answers. Ask Gohar teachers to check these first.</p><table><tr><th>Uses</th><th>Book</th><th>Question</th><th>Answer</th><th>Status</th><th></th></tr>'+
 r.answers.map(a=>'<tr><td>'+a.hits+'</td><td>'+esc(a.book_id)+'<br><span class="muted">'+a.lang+' · '+a.kind+(a.printed_page?' · p'+a.printed_page+' q'+esc(a.question_no):'')+'</span></td><td>'+esc(a.question)+'</td><td class="ans">'+esc(a.answer)+'</td><td>'+a.status+'</td><td>'+btns(a.id)+'</td></tr>').join('')+'</table>'},
 async reports(){const r=await api('/admin/reports');if(!r.reports.length)return '<p>No open reports.</p>';return '<table><tr><th>When</th><th>Book</th><th>Question</th><th>Answer</th><th>Reason</th><th></th></tr>'+
