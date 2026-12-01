@@ -13,5 +13,13 @@ function apiUrl(): string {
 }
 
 export const API_URL = apiUrl();
+
+/** Where the web app (and its privacy page) lives. Set EXPO_PUBLIC_WEB_URL when building. */
+function webUrl(): string {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') return window.location.origin;
+  return (process.env.EXPO_PUBLIC_WEB_URL || 'https://gohar-ai.pages.dev').replace(/\/$/, '');
+}
+export const WEB_URL = webUrl();
+export const PRIVACY_URL = `${WEB_URL}/privacy`;
 export const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
 export const PLATFORM: 'android' | 'ios' | 'web' = Platform.OS === 'android' ? 'android' : Platform.OS === 'ios' ? 'ios' : 'web';

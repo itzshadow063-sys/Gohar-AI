@@ -53,10 +53,12 @@ const en = {
   aboutBody:
     "Gohar AI helps students, parents and teachers with Gohar Publishers' books. It answers only from your selected book.",
   privacyTitle: 'Your privacy',
+  privacyLink: 'Read the full privacy policy',
   privacyBody: [
     'No login and no personal details are needed.',
     'The app uses a random number to keep the service fair (for example, daily message limits). It does not identify you.',
     'Your chats are saved only on this phone.',
+    'When you tap the microphone, your voice is turned into text and then deleted. It is not kept.',
     'Questions and answers may be saved without any personal details, so the next student gets an answer faster.',
     'Please do not type your name, phone number or address.',
   ],
@@ -124,10 +126,12 @@ const ur: Strings = {
   aboutTitle: 'گوہر اے آئی کا تعارف',
   aboutBody: 'گوہر اے آئی طلبہ، والدین اور اساتذہ کی گوہر پبلشرز کی کتابوں میں مدد کرتا ہے۔ یہ صرف آپ کی چنی ہوئی کتاب سے جواب دیتا ہے۔',
   privacyTitle: 'آپ کی رازداری',
+  privacyLink: 'رازداری کی مکمل پالیسی پڑھیں',
   privacyBody: [
     'لاگ اِن یا ذاتی معلومات کی ضرورت نہیں۔',
     'ایپ سروس کو منصفانہ رکھنے کے لیے ایک بے ترتیب نمبر استعمال کرتی ہے (مثلاً روزانہ پیغامات کی حد)۔ اس سے آپ کی پہچان نہیں ہوتی۔',
     'آپ کی بات چیت صرف اسی فون پر محفوظ ہوتی ہے۔',
+    'مائیکروفون دبانے پر آپ کی آواز کو تحریر میں بدل کر مٹا دیا جاتا ہے۔ اسے محفوظ نہیں کیا جاتا۔',
     'سوال اور جواب بغیر کسی ذاتی معلومات کے محفوظ ہو سکتے ہیں تاکہ اگلے طالب علم کو جلد جواب ملے۔',
     'براہِ کرم اپنا نام، فون نمبر یا پتا نہ لکھیں۔',
   ],

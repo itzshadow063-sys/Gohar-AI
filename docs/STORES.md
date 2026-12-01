@@ -51,7 +51,7 @@ npx eas-cli@latest submit --platform ios --profile production
 
 The first Android upload is done by hand in Play Console (Internal testing → upload the `.aab`). Later uploads can be automatic. Expo keeps the signing keys. Also **download a backup of the Android upload key** (`eas credentials`) and keep it in two places.
 
-Set `EXPO_PUBLIC_API_URL` in `app/eas.json` to the live API address first.
+`scripts/deploy.sh` writes the live server address into `app/eas.json`, so deploy first, then build.
 
 ## 4. Store listing (ready to copy)
 
@@ -110,10 +110,10 @@ Set `EXPO_PUBLIC_API_URL` in `app/eas.json` to the live API address first.
 - Answer the age-rating questions honestly. The app has no user-to-user chat, no web browsing and no purchases.
 - **Export compliance:** already set in the app (it uses only standard encryption), so Apple won't ask.
 
-**Screenshots needed**
-- Google: at least 2 phone screenshots, a 512 × 512 icon (ready: `store/play-icon-512.png`), and a 1024 × 500 feature graphic.
-- Apple: iPhone 6.9-inch screenshots (1320 × 2868), at least 1. The app is iPhone-only (not iPad), so no iPad screenshots are needed.
-- Claude can make these from the live app once real books are loaded.
+**Store pictures (ready in `store/`)**
+- Google Play: icon `store/play-icon-512.png`, feature graphic `store/play/feature-graphic-1024x500.jpg`, phone screenshots `store/play/en/1–4.jpg` (English listing) and `store/play/ur/1–3.jpg` (Urdu listing), 1080 × 1920.
+- App Store: iPhone 6.9-inch screenshots `store/appstore/en/1–4.jpg` and `store/appstore/ur/1–3.jpg`, 1320 × 2868. The app is iPhone-only (not iPad), so no iPad screenshots are needed.
+- They are made from the **sample books**. Once Gohar's books are live, remake them from the real app: `DEMO_URL=https://<web app address>/ node scripts/store-pictures.mjs`.
 
 ## 6. Already prepared in the code
 

@@ -10,7 +10,7 @@ Study helper for Gohar Publishers' books, for students, parents and teachers, in
 | `app/` | Expo (React Native + TypeScript) app for Android and web | `cd app && npx tsc --noEmit && npm test` |
 | `pipeline/` | Book script for Windows (PDF → page text, printed page numbers, chapters, exercise questions → SQL) | `cd pipeline && python -m pytest tests` |
 | `e2e/` | Browser test: class → subject → "page 63 question 2" → answer | `bash scripts/e2e.sh` |
-| `scripts/` | `deploy.sh`, `owner.mjs` (owner tools), `release-apk.sh`, `build-demo.sh` (clickable demo with sample books), `subset_icons.py`, `serve-web.mjs` | |
+| `scripts/` | `deploy.sh`, `owner.mjs` (owner tools), `brand.mjs` (logo, icons, loading screen), `store-pictures.mjs` (store screenshots), `build-demo.sh` (clickable demo with sample books), `subset_icons.py`, `serve-web.mjs` | |
 | `site/download/` | Android download page (English and Urdu) | |
 | `docs/` | Owner guide, ARL notes | |
 

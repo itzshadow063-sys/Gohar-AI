@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { api } from '../../lib/api';
-import { APP_VERSION } from '../../lib/config';
+import { APP_VERSION, PRIVACY_URL } from '../../lib/config';
 import type { ChatMessage } from '../../lib/storage';
 import { useStore } from '../../lib/store';
 import { APP_NAME, colors, radius, space, TAP, type } from '../../lib/theme';
@@ -98,7 +98,15 @@ export function AboutSheet({ visible, onClose }: { visible: boolean; onClose(): 
             {`• ${p}`}
           </AppText>
         ))}
-        <AppText style={{ marginTop: space.md, color: colors.muted, fontSize: 13 }}>{`${APP_NAME} · ${t.version} ${APP_VERSION}`}</AppText>
+        <Pressable
+          testID="privacy-link"
+          accessibilityRole="link"
+          onPress={() => void Linking.openURL(PRIVACY_URL).catch(() => undefined)}
+          style={{ minHeight: TAP, justifyContent: 'center' }}
+        >
+          <AppText style={{ color: colors.accent, fontWeight: '600', textDecorationLine: 'underline' }}>{t.privacyLink}</AppText>
+        </Pressable>
+        <AppText style={{ marginTop: space.xs, color: colors.muted, fontSize: 13 }}>{`${APP_NAME} · ${t.version} ${APP_VERSION}`}</AppText>
       </ScrollView>
       <Pressable onPress={onClose} accessibilityRole="button" style={s.closeRow}>
         <AppText style={{ color: colors.accent, fontWeight: '600' }}>{t.close}</AppText>

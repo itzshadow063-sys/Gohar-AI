@@ -8,6 +8,11 @@
 #        from the prepaid AI credits once the free daily amount is used. Create the gateway and
 #        load the credits in the Cloudflare dashboard first. Without it, AI uses only the free
 #        daily amount, and students see the "daily limit" message when that runs out.
+# Optional, once each store app is public:
+#   PLAY_URL=https://play.google.com/store/apps/details?id=com.goharpublishers.ai
+#   APPSTORE_URL=https://apps.apple.com/app/id<number>
+#   They light up the store buttons on the download page and the in-app "New version" link.
+# Optional: SUPPORT_EMAIL=...  shown on the privacy page (both stores need a working contact).
 # Never prints secrets. The admin token is written to secrets/admin-token.txt (not in git).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -72,6 +77,23 @@ if [[ -n "${ARL_KEY:-}" ]]; then put_secret ARL_KEY "$ARL_KEY"; fi
 
 curl -sf "$API_URL/health" >/dev/null && echo "API is up: $API_URL"
 
+# The in-app "New version, tap to update" message opens the right store.
+for pair in "android:${PLAY_URL:-}" "ios:${APPSTORE_URL:-}"; do
+  os="${pair%%:*}"; url="${pair#*:}"
+  if [[ -n "$url" ]]; then
+    [[ "$url" =~ ^https://[A-Za-z0-9./?=_%-]+$ ]] || { echo "Store links must be plain https:// addresses."; exit 1; }
+    $W d1 execute gohar-ai --remote --command "UPDATE config SET value = json_set(value, '\$.$os.url', '$url') WHERE key = 'app_version'" >/dev/null
+    echo "Update link for $os set."
+  fi
+done
+
+# The store apps are built with this server address (app/eas.json).
+node -e '
+const fs=require("fs");const p=process.argv[1];const j=JSON.parse(fs.readFileSync(p,"utf8"));
+j.build.base.env.EXPO_PUBLIC_API_URL=process.argv[2];j.build.base.env.EXPO_PUBLIC_WEB_URL=process.argv[3];
+fs.writeFileSync(p,JSON.stringify(j,null,2)+"\n");' "$APP/eas.json" "$API_URL" "https://$PAGES_PROJECT.pages.dev"
+echo "app/eas.json now builds the store apps for $API_URL"
+
 step "Building the web app"
 cd "$APP"
 EXPO_PUBLIC_API_URL="$API_URL" npx expo export --platform web --output-dir dist --clear >/dev/null
@@ -85,8 +107,11 @@ else
   sed -i "s|__SUPPORT_EMAIL__|contact Gohar Publishers|g" dist/privacy/index.html
   echo "NOTE: set SUPPORT_EMAIL (Gohar's support email) before submitting to the app stores."
 fi
-# Point the download page at the newest APK in the bucket, if one was uploaded (see scripts/release-apk.sh).
-if [[ -s "$SECRETS/apk.json" ]]; then cp "$SECRETS/apk.json" dist/download/apk.json; fi
+# Store buttons on the download page (shown as "coming soon" until a link is given).
+for u in "${PLAY_URL:-}" "${APPSTORE_URL:-}"; do
+  [[ -z "$u" || "$u" =~ ^https://[A-Za-z0-9./?=_%-]+$ ]] || { echo "Store links must be plain https:// addresses."; exit 1; }
+done
+printf '{"play":"%s","appstore":"%s"}\n' "${PLAY_URL:-}" "${APPSTORE_URL:-}" > dist/download/stores.json
 # Pages: send every unknown path to the app (it has its own screens).
 printf '/download  /download/index.html  200\n/privacy  /privacy/index.html  200\n/*  /index.html  200\n' > dist/_redirects
 cat > dist/_headers <<'EOF'

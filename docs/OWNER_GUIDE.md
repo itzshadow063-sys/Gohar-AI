@@ -13,19 +13,22 @@ Everything below was tested on my side with **demo books I wrote for testing** (
 | **Per-phone limits** | 8 messages a minute and 200 a day per phone. | Yes |
 | **Shared answer memory** | Each new AI answer is saved once and reused for everyone with the same book. Kept separate per language. Numbers must match exactly, so radius 5 never gets the radius 7 answer. Follow-ups ("why?") are not shared. A reported answer is not reused until you check it. | Yes |
 | **Safety** | Rule-breaking messages ("ignore your instructions", "act as …"), off-topic and unsafe messages get a fixed reply. Self-harm messages get a caring reply that points to a trusted adult and 1122. | Yes |
-| **App: web and Android, one codebase** | Splash → class → subject (→ syllabus, only when a subject has two books) → chat. The chip at the top shows the book; tap it to change. **Text only** (no pictures, no worksheets or other documents, no teacher mode). **Voice questions:** tap the microphone, speak in English, Urdu or Roman Urdu, tap again; the words become the question and the answer comes back as text (speech-to-text about $0.0005 per minute, inside the daily limit; the recording is not kept). Not yet tried with real voices or on a real phone. Streaming answers, copy, report, suggestions, a page-and-question button, recent chats on the phone, English ↔ اردو with right-to-left layout and the Nastaliq font. | Web version checked on a small-phone screen. Not yet on a real Android phone. |
+| **App: web, Android and iPhone, one codebase** | Loading screen → class → subject (→ syllabus, only when a subject has two books) → chat. The chip at the top shows the book; tap it to change. **Text only** (no pictures, no worksheets or other documents, no teacher mode). **Voice questions:** tap the microphone, speak in English, Urdu or Roman Urdu, tap again; the words become the question and the answer comes back as text (speech-to-text about $0.0005 per minute, inside the daily limit; the recording is not kept). Not yet tried with real voices or on a real phone. Streaming answers, copy, report, suggestions, a page-and-question button, recent chats on the phone, English ↔ اردو with right-to-left layout and the Nastaliq font. | Web version checked on a small-phone screen. Not yet on a real Android phone. |
 | **Every state** | Loading, writing, no internet (banner with Try again), server error (Try again), daily limit, empty chat, new version. | Yes (web) |
-| **End-to-end test** | A browser on a small-phone screen: class → subject → "page 63 question 2" → right answer in under 5 seconds. Also checks Urdu, off-topic, reopening straight into the chat, and offline + Try again. | Yes: 3 tests pass |
+| **End-to-end test** | A browser on a small-phone screen: class → subject → "page 63 question 2" → right answer in under 5 seconds. Also checks Urdu, off-topic, reopening straight into the chat, the privacy link, offline + Try again, and voice. | Yes: 4 tests pass |
 | **Book script (Windows)** | Reads the PDFs on your PC and keeps text only. Finds the number **printed** on each page, the chapters and the numbered exercise questions. Uses OCR only for pages without readable text (old InPage Urdu). The PDFs never leave your PC. | Yes: 16 checks pass, including a generated test PDF. Not yet run on Gohar's books. |
 | **Owner page** | `…/admin` in a browser. Shows: today's spend; messages answered free vs by AI; most-used saved answers (approve or remove); reports; ARL check; settings. | Yes (local) |
-| **Download page** | English and Urdu install steps for the Android app, with a warning to download only from this page. | Yes (looks right). The step pictures are drawings; real phone screenshots are still to come. |
+| **Logo and loading screen** | Gem-and-book logo on every icon (Android, iPhone, web, store). The same green loading screen on the phone's start screen, the web page (shows before the app has downloaded) and inside the app. | Yes (screenshots checked, English and Urdu) |
+| **"Get the app" page** (`/download`) | English and Urdu: "Open Gohar AI now", Google Play and App Store buttons (they say "coming soon" until each store app is live), and how to put the web app on the home screen with the Gohar AI icon. | Yes (screenshots checked) |
+| **Store pictures** (`store/`) | Google Play: icon 512, banner 1024 × 500, 4 English + 3 Urdu screenshots (1080 × 1920). App Store: 4 English + 3 Urdu screenshots (1320 × 2868). Made from the sample books; remade with Gohar's real books by one command (`node scripts/store-pictures.mjs`). | Yes (sizes checked) |
+| **Privacy** | Full privacy policy page (English and Urdu), and a link to it inside the app (About and privacy). | Yes |
 
 ## 2. Not verified yet (be honest with Gohar about these)
 
 1. **Real AI answers.** Every test used a stand-in model. Answer quality, Urdu quality, speed and real cost per answer are **unknown until the 20-question model test** runs on Cloudflare.
 2. **Gohar's real books.** Page numbers, chapters and exercise questions are detected automatically. This must be spot-checked on one English and one Urdu book first. Urdu books made in InPage may need OCR, and OCR quality for Nastaliq is uncertain.
 3. **ARL.** Your `D:\ARL technology` folder can't be reached from this cloud session, so I couldn't read how ARL works. The connection in `api/src/ai/arl.ts` is my **best guess** and is switched to "shadow" (measure only). If ARL fails, students always get the answer straight from the model. **No ARL saving has been measured.** I won't quote one until it is.
-4. **Android APK.** Not built or signed yet (Sunday). Not tested on a real phone.
+4. **Store apps.** Not built yet: building needs the free Expo account, uploading needs the store accounts. Not tested on a real phone.
 5. **The "search the book" thresholds** (`search_low` 0.38, `match_threshold` 0.90) are starting values. They must be tuned on real books after the model test.
 6. **Brand.** The Gohar AI logo is new: a gold gem (گوہر) rising from an open book, with a small sparkle for AI, in emerald green and gold. It's used for the app icon, the loading screen, the header, the web page and the store icon. If Gohar Publishers has an official logo or colour that must be used instead, send it: everything is made from one drawing (`scripts/brand.mjs`), so changing it takes minutes.
 7. **Prices.** The AI prices in the settings come from Cloudflare's price page, checked tonight: chat model $0.051 in / $0.335 out per million tokens; Gemma 4 $0.10 in / $0.30 out (from third-party sites, needs checking). The real bill must be compared with the owner page after day one.
@@ -54,39 +57,43 @@ Everything below was tested on my side with **demo books I wrote for testing** (
 - 20-question model test: under **$0.05**.
 - If both small models write weak Urdu, I'll **ask you** before making the Urdu content with a stronger model.
 
-## 4. What I need from you tomorrow (Saturday) morning
+## 4. What's left: only accounts, keys and Gohar's own material
 
-1. **Cloudflare:** a **free** account and an **API token** pasted into the secure form I show you (never in the chat). This is the main blocker. Then, for AI beyond the free daily amount: in the dashboard, open **AI → AI Gateway**, create a gateway named **gohar-ai** (switch request logging off: students' questions don't need to be kept there), set it to pay with **credits** ("Unified billing"), and load **$20** of credits. Tell me when it's done and I'll switch Gohar AI to use it (one setting). The menu names may differ slightly; tell me what you see.
-2. **GitHub:** done: the code is at github.com/itzshadow063-sys/Gohar-AI. It is **public**; switch it to private (repo Settings → Danger Zone → Change visibility), then I'll upload the newest changes.
-3. **Your Windows PC:** open the Claude desktop app → Settings → Claude Code → Remote Control, and share the **books folder** and `D:\ARL technology`. Then I can run the book script with you and read ARL.
-4. **Logo:** look at the new Gohar AI logo and loading screen and say if Gohar likes them (or send Gohar's official logo).
+The product is finished on my side. Everything below needs a person: a login, a payment, a signature or a file only Gohar has. Each step says what I do once you've done it.
 
-## 5. Plan
+| # | You do | Cost | Then I do |
+|---|---|---|---|
+| 1 | **Cloudflare:** free account + API token (paste into the secure form I open, never in the chat) | $0 | Put the server and web app online (`scripts/deploy.sh`). The store builds get the server address automatically. |
+| 2 | **Cloudflare AI credits:** AI → AI Gateway → gateway **gohar-ai**, logging off, pay with credits, add $20 | $21 | Switch the app to use the credits (one setting). |
+| 3 | **Support email** (e.g. a new Gmail) | $0 | Put it on the privacy page and in the store listings. |
+| 4 | **Gohar's book PDFs:** on your Windows PC, Claude desktop app → Settings → Claude Code → Remote Control, share the books folder | $0 | Run the book script with you (text only; PDFs never leave the PC), upload the text, make the books searchable (about $0.05). |
+| 5 | **20 real questions** from Gohar teachers (`scripts/model-test-questions.json`) | under $0.05 | Run the model test, pick the model, tune the search settings. |
+| 6 | **Approve the one-time budget** for ready-made exercise answers | about $4–7 | Make them in advance, so most exercise questions cost nothing afterwards. |
+| 7 | **Expo account** (free) and log in when I ask | $0 | Build the Android and iPhone apps in Expo's cloud. |
+| 8 | **Google Play** personal account + **permission letter** from Gohar + **12 testers' Gmail addresses** | $25 once | Upload the app, run the 14-day test, then send it for review. |
+| 9 | **Apple Developer** individual account (when you're ready) | $99 a year | Build, upload and send for review. |
+| 10 | **ARL:** share `D:\ARL technology` the same way as the books (optional) | $0 | Read how ARL works, fix the connection, measure real savings in shadow mode. |
+| 11 | **Look at the logo** with Gohar | $0 | Swap it if they have an official one. |
 
-**Saturday**
-1. Deploy the server and an empty web app (`scripts/deploy.sh`).
-2. On your PC: install Python, then `py gohar_books.py inspect` on one English and one Urdu PDF. Check that the text reads correctly, then run the whole folder (`catalog` → check `books.csv` in Excel → `extract` → `report` → `sql`). Upload the text. Then, once you approve a small one-time budget (about $0.05 for all books), make the books searchable (`owner.mjs embed all`). Windows steps are in `pipeline/README.md`.
-3. Fill the 20 real questions in `scripts/model-test-questions.json`, run `owner.mjs model-test --yes`, read the report together and pick the model.
-4. With your approval of the one-time budget: make the exercise answers in advance.
-5. **Web app live**, and send Gohar the link for the QR popup (they only change the popup link).
+Also: switch the GitHub repository to **private** (repo Settings → Danger Zone → Change visibility).
 
-**Sunday**
-1. Build and **sign the Android APK**. Back up the signing key in **two places** (for example your Google Drive and a USB stick). If it's lost, existing users can't update.
-2. Upload the APK, publish the download page, take real install screenshots on a phone.
-3. Test on real phones: a cheap 2 GB Android phone and an iPhone in Safari.
+**Order:** 1 → 2 → 3 make the web app live (the QR code works for everyone). 4 → 5 → 6 put Gohar's books in. 7 → 8 → 9 make the store apps.
 
-## 6. Official apps in Google Play and the App Store
+## 5. Official apps in Google Play and the App Store
 
 Gohar wants official store apps on both, in **one trusted person's name** (no D-U-N-S number needed). The steps, costs ($25 once for Google, $99 a year for Apple), the 12-tester rule for Google, the permission letter, the timeline and ready-to-copy listing texts are in **docs/STORES.md**. The web app still goes live first, so the QR code works for everyone right away.
 
-## 7. Reminder: Google developer verification (2027)
+## 6. Reminder: Google developer verification (2027)
 
 Google is bringing in **developer verification for Android apps installed from outside the Play Store**, and it will reach Pakistan in 2027. After that, phones may refuse apps from unverified developers. **The person who owns the Google Play account is verified through Google Play**, so the store app is covered. The APK from a website would need the same verification. Google may charge a small fee; check when you register.
 
-## 8. How to use the owner tools
+## 7. How to use the owner tools
 
 - **Owner page:** open `https://<api address>/admin` and paste the admin token (it's in `secrets/admin-token.txt` after deploying; keep it private).
 - **Command line** (I can run these for you):
   - `node scripts/owner.mjs stats`: today's spend, and messages answered free vs by AI.
   - `node scripts/owner.mjs pregenerate all`: shows the cost first; nothing is made without `--yes`.
   - `node scripts/owner.mjs config arl_mode '"active"'`: switch ARL on, only after the shadow check shows answers are unchanged.
+  - `node scripts/brand.mjs`: remake every logo file after a change to the drawing.
+  - `node scripts/store-pictures.mjs`: remake the store pictures (with `DEMO_URL=<web app address>` once real books are in).
+  - `PLAY_URL=… APPSTORE_URL=… bash scripts/deploy.sh`: once a store app is public, this lights up its button on the "Get the app" page and the in-app update link.

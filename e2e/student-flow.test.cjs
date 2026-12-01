@@ -55,6 +55,11 @@ test('class -> subject -> question -> answer', { timeout: 90_000 }, async () => 
     // The chat was saved on the device.
     await page.locator(vis('menu')).click();
     await page.waitForSelector(vis('drawer-chat'));
+
+    // About: the full privacy policy is one tap away (the app stores ask for this).
+    await page.locator(vis('drawer-about')).click();
+    await page.waitForSelector(vis('privacy-link'));
+    assert.match(await page.locator(vis('privacy-link')).innerText(), /privacy policy/i);
     assert.equal(errors.length, 0, `page errors: ${errors.join('; ')}`);
   } finally {
     await browser.close();

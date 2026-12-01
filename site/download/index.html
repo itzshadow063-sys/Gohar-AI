@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gohar AI · Download</title>
-<meta name="description" content="Download the official Gohar AI app for Android. Study helper for Gohar Publishers' books.">
+<title>Gohar AI · Get the app</title>
+<meta name="description" content="Get Gohar AI, the official study helper for Gohar Publishers' books: on Google Play, the App Store, or in your browser.">
 <link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
@@ -20,28 +21,28 @@
   .lang { margin-inline-start:auto; border:1px solid var(--line); background:#fff; border-radius:999px; min-height:44px; padding:0 16px; font:inherit; color:var(--accent); font-weight:600; cursor:pointer; }
   h1 { font-size:26px; line-height:1.25; margin:8px 0; }
   p.lead { color:var(--soft); margin:0 0 20px; }
-  .card { border:1px solid var(--line); border-radius:16px; padding:16px; margin:16px 0; }
-  .btn { display:flex; align-items:center; justify-content:center; gap:10px; min-height:56px; border-radius:16px; background:var(--accent); color:#fff; text-decoration:none; font-weight:700; font-size:18px; }
-  .btn.off { background:var(--surface); color:var(--muted); pointer-events:none; }
-  .btn.secondary { background:var(--surface); color:var(--ink); font-weight:600; font-size:16px; }
-  .meta { color:var(--muted); font-size:14px; text-align:center; margin-top:8px; }
-  .warn { background:var(--warn-bg); color:var(--warn); border-radius:12px; padding:12px 14px; font-weight:500; }
+  .btn { display:flex; align-items:center; justify-content:center; gap:10px; min-height:56px; border-radius:16px; background:var(--accent); color:#fff; text-decoration:none; font-weight:700; font-size:18px; padding:0 16px; text-align:center; }
+  .stores { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0 8px; }
+  .store { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:64px; border-radius:14px; background:#111418; color:#fff; text-decoration:none; padding:8px 10px; text-align:center; }
+  .store small { font-size:12px; opacity:.8; line-height:1.3; }
+  .store b { font-size:17px; line-height:1.3; }
+  .store.off { background:var(--surface); color:var(--muted); pointer-events:none; }
+  .meta { color:var(--muted); font-size:14px; text-align:center; margin:4px 0 0; }
+  .warn { background:var(--warn-bg); color:var(--warn); border-radius:12px; padding:12px 14px; font-weight:500; margin:20px 0; }
+  .card { border:1px solid var(--line); border-radius:16px; padding:4px 16px 8px; margin:12px 0; }
+  .card h3 { font-size:17px; margin:12px 0 0; }
   ol.steps { list-style:none; padding:0; margin:0; counter-reset:s; }
-  ol.steps > li { counter-increment:s; display:grid; grid-template-columns:36px 1fr; gap:12px; padding:16px 0; border-top:1px solid var(--line); }
+  ol.steps > li { counter-increment:s; display:grid; grid-template-columns:36px 1fr; gap:12px; padding:12px 0; border-top:1px solid var(--line); }
+  ol.steps > li:first-child { border-top:0; }
   ol.steps > li::before { content:counter(s); width:32px; height:32px; border-radius:50%; background:var(--accent-soft); color:var(--accent); display:grid; place-items:center; font-weight:700; }
-  .phone { margin-top:10px; width:200px; border:6px solid #1f2329; border-radius:22px; padding:14px 12px; background:#fff; font-size:12.5px; line-height:1.4; }
-  .phone .dlg { border-radius:10px; background:var(--surface); padding:10px; }
-  .phone .row { display:flex; justify-content:flex-end; gap:12px; margin-top:8px; font-weight:700; color:#1a73e8; }
-  .phone .hl { outline:2px solid #e8590c; outline-offset:2px; border-radius:4px; }
-  .phone .toggle { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-  .phone .sw { flex:none; }
-  .phone .sw { width:28px; height:16px; border-radius:8px; background:var(--accent); position:relative; }
-  .phone .sw::after { content:""; position:absolute; right:2px; top:2px; width:12px; height:12px; border-radius:50%; background:#fff; }
   .note { color:var(--muted); font-size:13px; }
   h2 { font-size:19px; margin:28px 0 8px; }
+  a { color:var(--accent); }
   footer { color:var(--muted); font-size:13px; text-align:center; margin-top:32px; }
   [lang="ur"] { font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq",serif; line-height:2.1; }
   [lang="ur"] h1 { line-height:1.9; }
+  [lang="ur"] .store small.soon { line-height:1.9; }
+  [lang="ur"] [lang="en"] { font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; line-height:1.3; }
   [data-show="ur"] { display:none; }
   body.ur [data-show="ur"] { display:block; }
   body.ur [data-show="en"] { display:none; }
@@ -57,66 +58,77 @@
 
   <!-- ENGLISH -->
   <section data-show="en" lang="en">
-    <h1>Get the Gohar AI app for Android</h1>
-    <p class="lead">The official study helper for Gohar Publishers' books. Free. No login.</p>
-    <a class="btn" id="apk-en" href="#" rel="nofollow">⬇&nbsp; Download for Android</a>
-    <p class="meta" id="meta-en">Loading the latest version…</p>
-    <p class="warn">Download the app only from this page. Do not install Gohar AI from WhatsApp, other websites or other people's phones.</p>
+    <h1>Get Gohar AI</h1>
+    <p class="lead">The official study helper for Gohar Publishers' books. Ask by typing or speaking, in English, Urdu or Roman Urdu. Free. No login.</p>
+    <a class="btn" href="/">Open Gohar AI now</a>
+    <p class="meta">Works on every phone and computer, with no download.</p>
+    <div class="stores">
+      <a class="store off" data-store="play" href="#" rel="noopener"><small>Get it on</small><b>Google Play</b><small class="soon">Coming soon</small></a>
+      <a class="store off" data-store="appstore" href="#" rel="noopener"><small>Download on the</small><b>App Store</b><small class="soon">Coming soon</small></a>
+    </div>
+    <p class="warn">Get Gohar AI only from Google Play, the App Store or this website. Do not install it from WhatsApp, other websites or other people's phones.</p>
 
+    <h2>Put Gohar AI on your home screen</h2>
+    <p class="note">Works today, before the store apps. It opens like an app, with the Gohar AI icon.</p>
     <div class="card">
-      <b>iPhone or computer?</b> Use Gohar AI in your browser, no download needed.
-      <p style="margin:12px 0 0"><a class="btn secondary" href="/">Open Gohar AI in the browser</a></p>
+      <h3>Android (Chrome)</h3>
+      <ol class="steps">
+        <li><div>Tap <b>Open Gohar AI now</b>.</div></li>
+        <li><div>Tap the <b>⋮</b> menu at the top right.</div></li>
+        <li><div>Tap <b>Add to Home screen</b> (or <b>Install app</b>), then <b>Install</b> or <b>Add</b>.</div></li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>iPhone (Safari)</h3>
+      <ol class="steps">
+        <li><div>Open this page in <b>Safari</b> and tap <b>Open Gohar AI now</b>.</div></li>
+        <li><div>Tap the <b>Share</b> button (a square with an arrow).</div></li>
+        <li><div>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</div></li>
+      </ol>
     </div>
 
-    <h2>How to install (about 1 minute)</h2>
-    <p class="note">Your phone may look a little different. The words are usually the same.</p>
-    <ol class="steps">
-      <li><div><b>Tap “Download for Android”.</b> Wait until the download finishes, then tap <b>Open</b>. (Or open it later from <b>Files → Downloads</b>.)
-        <div class="phone"><div class="dlg">gohar-ai.apk<br><span class="note">Download complete</span><div class="row"><span class="hl">Open</span></div></div></div></div></li>
-      <li><div><b>If Android asks about unknown apps,</b> tap <b>Settings</b>, switch on <b>Allow from this source</b>, then go back.
-        <div class="phone"><div class="toggle"><span>Allow from this source</span><span class="sw hl"></span></div></div></div></li>
-      <li><div><b>Tap “Install”.</b>
-        <div class="phone"><div class="dlg">Do you want to install this app?<br><b>Gohar AI</b><div class="row"><span>Cancel</span><span class="hl">Install</span></div></div></div></div></li>
-      <li><div><b>If Google Play Protect shows a message,</b> tap <b>More details</b>, then <b>Install anyway</b>. This appears because the app is not from the Play Store.
-        <div class="phone"><div class="dlg">App scanned by Play Protect<div class="row"><span class="hl">Install anyway</span></div></div></div></div></li>
-      <li><div><b>Tap “Open”.</b> Choose your class and subject. Next time the app opens straight into your book.</div></li>
-    </ol>
-
     <h2>Updates</h2>
-    <p>When a new version is ready, the app shows <b>“New version, tap to update”</b>. Tap it to come back to this page.</p>
+    <p>The store apps update themselves. The web version is always the newest.</p>
     <h2>Privacy</h2>
-    <p>No login and no personal details. Your chats stay on your phone. Please don't type your name, phone number or address.</p>
+    <p>No login and no personal details. Your chats stay on your phone. Please don't type your name, phone number or address. <a href="/privacy">Read the privacy policy</a>.</p>
   </section>
 
   <!-- URDU -->
   <section data-show="ur" lang="ur" dir="rtl">
-    <h1>اینڈرائیڈ کے لیے گوہر اے آئی ایپ</h1>
-    <p class="lead">گوہر پبلشرز کی کتابوں کے لیے سرکاری پڑھائی کا مددگار۔ مفت۔ کوئی لاگ اِن نہیں۔</p>
-    <a class="btn" id="apk-ur" href="#" rel="nofollow">⬇&nbsp; اینڈرائیڈ کے لیے ڈاؤن لوڈ کریں</a>
-    <p class="meta" id="meta-ur">تازہ ترین ورژن لوڈ ہو رہا ہے…</p>
-    <p class="warn">ایپ صرف اسی صفحے سے ڈاؤن لوڈ کریں۔ واٹس ایپ، دوسری ویب سائٹس یا دوسروں کے فون سے گوہر اے آئی انسٹال نہ کریں۔</p>
+    <h1>گوہر اے آئی حاصل کریں</h1>
+    <p class="lead">گوہر پبلشرز کی کتابوں کے لیے سرکاری پڑھائی کا مددگار۔ انگریزی، اردو یا رومن اردو میں لکھ کر یا بول کر پوچھیں۔ مفت۔ کوئی لاگ اِن نہیں۔</p>
+    <a class="btn" href="/">ابھی گوہر اے آئی کھولیں</a>
+    <p class="meta">ہر فون اور کمپیوٹر پر چلتا ہے، ڈاؤن لوڈ کی ضرورت نہیں۔</p>
+    <div class="stores">
+      <a class="store off" data-store="play" href="#" rel="noopener"><small lang="en">Get it on</small><b lang="en">Google Play</b><small class="soon">جلد آ رہا ہے</small></a>
+      <a class="store off" data-store="appstore" href="#" rel="noopener"><small lang="en">Download on the</small><b lang="en">App Store</b><small class="soon">جلد آ رہا ہے</small></a>
+    </div>
+    <p class="warn">گوہر اے آئی صرف گوگل پلے، ایپ اسٹور یا اسی ویب سائٹ سے حاصل کریں۔ واٹس ایپ، دوسری ویب سائٹس یا دوسروں کے فون سے انسٹال نہ کریں۔</p>
 
+    <h2>گوہر اے آئی کو اپنی ہوم اسکرین پر رکھیں</h2>
+    <p class="note">اسٹور ایپ سے پہلے، آج ہی کام کرتا ہے۔ یہ گوہر اے آئی کے آئیکن کے ساتھ ایپ کی طرح کھلتا ہے۔</p>
     <div class="card">
-      <b>آئی فون یا کمپیوٹر؟</b> گوہر اے آئی براؤزر میں استعمال کریں، ڈاؤن لوڈ کی ضرورت نہیں۔
-      <p style="margin:12px 0 0"><a class="btn secondary" href="/">براؤزر میں گوہر اے آئی کھولیں</a></p>
+      <h3>اینڈرائیڈ (Chrome)</h3>
+      <ol class="steps">
+        <li><div><b>ابھی گوہر اے آئی کھولیں</b> دبائیں۔</div></li>
+        <li><div>اوپر کونے میں <b>⋮</b> مینو دبائیں۔</div></li>
+        <li><div><b>Add to Home screen</b> (یا <b>Install app</b>) دبائیں، پھر <b>Install</b> یا <b>Add</b> دبائیں۔</div></li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>آئی فون (Safari)</h3>
+      <ol class="steps">
+        <li><div>یہ صفحہ <b>Safari</b> میں کھولیں اور <b>ابھی گوہر اے آئی کھولیں</b> دبائیں۔</div></li>
+        <li><div><b>Share</b> کا بٹن دبائیں (تیر والا چوکور)۔</div></li>
+        <li><div><b>Add to Home Screen</b> دبائیں، پھر <b>Add</b> دبائیں۔</div></li>
+      </ol>
     </div>
 
-    <h2>انسٹال کرنے کا طریقہ (تقریباً ایک منٹ)</h2>
-    <p class="note">آپ کا فون تھوڑا مختلف نظر آ سکتا ہے۔ الفاظ عموماً یہی ہوتے ہیں۔</p>
-    <ol class="steps">
-      <li><div><b>"ڈاؤن لوڈ کریں" دبائیں۔</b> ڈاؤن لوڈ مکمل ہونے پر <b>Open</b> دبائیں۔ (یا بعد میں <b>Files ← Downloads</b> سے کھولیں۔)</div></li>
-      <li><div><b>اگر فون نامعلوم ایپس کے بارے میں پوچھے</b> تو <b>Settings</b> دبائیں، <b>Allow from this source</b> چالو کریں، پھر واپس آئیں۔</div></li>
-      <li><div><b>Install دبائیں۔</b></div></li>
-      <li><div><b>اگر Google Play Protect کا پیغام آئے</b> تو <b>More details</b> اور پھر <b>Install anyway</b> دبائیں۔ یہ اس لیے آتا ہے کہ ایپ پلے اسٹور سے نہیں ہے۔</div></li>
-      <li><div><b>Open دبائیں۔</b> اپنی جماعت اور مضمون چنیں۔ اگلی بار ایپ سیدھی آپ کی کتاب پر کھلے گی۔</div></li>
-    </ol>
-
     <h2>اپڈیٹ</h2>
-    <p>نیا ورژن آنے پر ایپ میں <b>"نیا ورژن، اپڈیٹ کے لیے دبائیں"</b> لکھا آئے گا۔ اسے دبا کر اسی صفحے پر آئیں۔</p>
+    <p>اسٹور ایپس خود اپڈیٹ ہوتی ہیں۔ ویب ورژن ہمیشہ تازہ ترین ہوتا ہے۔</p>
     <h2>رازداری</h2>
-    <p>کوئی لاگ اِن یا ذاتی معلومات نہیں۔ آپ کی بات چیت صرف آپ کے فون پر رہتی ہے۔ اپنا نام، فون نمبر یا پتا نہ لکھیں۔</p>
+    <p>کوئی لاگ اِن یا ذاتی معلومات نہیں۔ آپ کی بات چیت صرف آپ کے فون پر رہتی ہے۔ اپنا نام، فون نمبر یا پتا نہ لکھیں۔ <a href="/privacy">رازداری کی پالیسی پڑھیں</a>۔</p>
   </section>
-
   <footer>© Gohar Publishers · Gohar AI</footer>
 </main>
 <script>
@@ -132,25 +144,18 @@
   try { saved = localStorage.getItem('gohar-dl-lang'); } catch (e) {}
   setLang(saved || ((navigator.language || '').indexOf('ur') === 0 ? 'ur' : 'en'));
   btn.addEventListener('click', function () { setLang(body.classList.contains('ur') ? 'en' : 'ur'); });
-
-  // The download link and version come from apk.json, written when the app is published.
-  fetch('apk.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (a) {
-    ['en', 'ur'].forEach(function (l) {
-      var link = document.getElementById('apk-' + l);
-      if (a.url) link.href = a.url;
-      else { link.classList.add('off'); link.setAttribute('aria-disabled', 'true'); }
-      document.getElementById('meta-' + l).textContent = a.url
-        ? (l === 'ur' ? 'ورژن ' + a.version + ' · ' + a.size : 'Version ' + a.version + ' · ' + a.size + ' · Android 7 or newer')
-        : (l === 'ur' ? 'اینڈرائیڈ ایپ جلد آ رہی ہے۔ ابھی براؤزر میں استعمال کریں۔' : 'The Android app is coming soon. Use the browser version for now.');
+  // Store links come from stores.json, written by scripts/deploy.sh once each store app is live.
+  fetch('stores.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (links) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-store]'), function (a) {
+      var url = links[a.getAttribute('data-store')];
+      if (typeof url === 'string' && /^https:\/\//.test(url)) {
+        a.href = url;
+        a.classList.remove('off');
+        var soon = a.querySelector('.soon');
+        if (soon) soon.remove();
+      }
     });
-  }).catch(function () {
-    ['en', 'ur'].forEach(function (l) {
-      var link = document.getElementById('apk-' + l);
-      link.classList.add('off');
-      link.setAttribute('aria-disabled', 'true');
-      document.getElementById('meta-' + l).textContent = l === 'ur' ? 'اینڈرائیڈ ایپ جلد آ رہی ہے۔' : 'The Android app is coming soon.';
-    });
-  });
+  }).catch(function () {});
 </script>
 </body>
 </html>

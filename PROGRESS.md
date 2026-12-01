@@ -64,3 +64,12 @@ No pictures, no generated documents, no teacher mode. Removed from app, server, 
 - New mark: gold faceted gem (گوہر = gem) rising from an open book, AI sparkle; emerald #0E6B4F + gold. One drawing in scripts/brand.mjs makes every file: iOS/store icon (square, no transparency), Android adaptive icon (foreground, gradient background, monochrome for themed icons), splash icon, header tile, favicon, Play Store 512 icon, the site pages' logo, and app/public/index.html.
 - Loading screen is one design in three places: native splash (green + mark, imageWidth 200) -> web first page (public/index.html, shows before the JS arrives) -> app splash (src/app/index.tsx: name, tagline EN/UR, pulsing gold dots, "Gohar Publishers"; respects reduce-motion). The web first page stays on top until the app's own mark has loaded, then fades (src/lib/webLoader.ts).
 - PNGs shrunk losslessly (256-colour versions showed rings in the glow). make_placeholder_icons.py removed.
+
+## 1 Dec 2026: everything except accounts
+- Web app installable: manifest + 192/512/maskable icons + apple-touch-icon (brand.mjs), linked from public/index.html.
+- /download is now "Get the app": open the web app now, Google Play / App Store buttons from stores.json (written by deploy.sh from PLAY_URL / APPSTORE_URL; "coming soon" until set), home-screen steps for Android and iPhone, EN/UR. release-apk.sh removed.
+- deploy.sh also sets app_version android/ios update links (json_set) and writes the API/web URLs into app/eas.json.
+- In-app About: link to the full privacy policy (PRIVACY_URL from EXPO_PUBLIC_WEB_URL, default gohar-ai.pages.dev) + voice bullet. e2e checks the link.
+- store/: Play icon 512, feature graphic, screenshots (Play 1080x1920, App Store 1320x2868; EN 4 + UR 3) via scripts/store-pictures.mjs from the demo build (sample books; remake with DEMO_URL after real books).
+- Tests: API 185, app 7, pipeline 16, e2e 4 (with privacy link).
+- Left: only owner items (OWNER_GUIDE section 4): Cloudflare token + credits, support email, book PDFs via Remote Control, 20 real questions, one-time budget approval, Expo/Play/Apple accounts, permission letter, 12 testers, ARL folder.

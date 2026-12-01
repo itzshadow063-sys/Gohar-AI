@@ -99,6 +99,13 @@ export function webIndexHtml() {
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
     <title>%WEB_TITLE%</title>
     <!-- Made by scripts/brand.mjs: change the drawing there, not here. -->
+    <!-- "Add to home screen": the web app gets the Gohar AI icon and opens like an app. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Gohar AI" />
+    <meta name="application-name" content="Gohar AI" />
     <style id="expo-reset">
       html, body { height: 100%; }
       body { overflow: hidden; }
@@ -212,8 +219,45 @@ async function main() {
     // Store pictures: Google Play icon 512 x 512 (square, no transparency)
     fs.mkdirSync(path.join(ROOT, 'store'), { recursive: true });
     await render(page, iconSvg(), 512, path.join(ROOT, 'store', 'play-icon-512.png'), { opaque: true });
-    shrink([path.join(ASSETS, 'logo.png'), path.join(ASSETS, 'logo-mark.png'), path.join(ASSETS, 'favicon.png')]);
-    fs.mkdirSync(path.join(ROOT, 'app', 'public'), { recursive: true });
+    // Web app "add to home screen" icons and manifest (copied to the site root when building)
+    const pub = path.join(ROOT, 'app', 'public');
+    fs.mkdirSync(path.join(pub, 'icons'), { recursive: true });
+    await render(page, iconSvg({ rounded: true, scale: 0.9 }), 192, path.join(pub, 'icons', 'icon-192.png'));
+    await render(page, iconSvg({ rounded: true, scale: 0.9 }), 512, path.join(pub, 'icons', 'icon-512.png'));
+    await render(page, iconSvg({ scale: 0.72 }), 512, path.join(pub, 'icons', 'maskable-512.png'), { opaque: true }); // phones cut it to a circle
+    await render(page, iconSvg(), 180, path.join(pub, 'apple-touch-icon.png'), { opaque: true }); // iPhone rounds the corners itself
+    fs.writeFileSync(
+      path.join(pub, 'manifest.webmanifest'),
+      JSON.stringify(
+        {
+          name: 'Gohar AI',
+          short_name: 'Gohar AI',
+          description: "Study helper for Gohar Publishers' books",
+          start_url: '/',
+          scope: '/',
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: BRAND.green,
+          theme_color: '#FFFFFF',
+          lang: 'en',
+          icons: [
+            { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+            { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          ],
+        },
+        null,
+        2,
+      ) + '\n',
+    );
+    shrink([
+      path.join(ASSETS, 'logo.png'),
+      path.join(ASSETS, 'logo-mark.png'),
+      path.join(ASSETS, 'favicon.png'),
+      ...['icon-192.png', 'icon-512.png', 'maskable-512.png'].map((f) => path.join(pub, 'icons', f)),
+      path.join(pub, 'apple-touch-icon.png'),
+    ]);
+    fs.mkdirSync(pub, { recursive: true });
     fs.writeFileSync(path.join(ROOT, 'app', 'public', 'index.html'), webIndexHtml());
     updateSitePages();
     console.log('Brand images, web start page and site logos written.');
