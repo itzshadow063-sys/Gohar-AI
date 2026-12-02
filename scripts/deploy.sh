@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys Gohar AI to Cloudflare: database, secrets, API, web app and download page.
+# Deploys Gohar AI to Cloudflare: database, secrets, API (Worker), web app and download page (static Worker).
 # Safe to run again: it only creates what is missing.
 #
 # Needs: a Cloudflare API token in CLOUDFLARE_API_TOKEN (or one provided by the environment).
@@ -19,7 +19,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 API="$ROOT/api"
 APP="$ROOT/app"
 SECRETS="$ROOT/secrets"
-PAGES_PROJECT="${PAGES_PROJECT:-gohar-ai}"
+WEB_NAME="${WEB_NAME:-gohar-ai}"   # the web app's Worker (web/wrangler.jsonc)
 mkdir -p "$SECRETS"
 chmod 700 "$SECRETS"
 cd "$API"
@@ -76,6 +76,8 @@ put_secret ADMIN_TOKEN "$(cat "$SECRETS/admin-token.txt")"
 if [[ -n "${ARL_KEY:-}" ]]; then put_secret ARL_KEY "$ARL_KEY"; fi
 
 curl -sf "$API_URL/health" >/dev/null && echo "API is up: $API_URL"
+# The web app lives next to the API on the same workers.dev subdomain.
+WEB_URL="https://$WEB_NAME.${API_URL#https://gohar-ai-api.}"
 
 # The in-app "New version, tap to update" message opens the right store.
 for pair in "android:${PLAY_URL:-}" "ios:${APPSTORE_URL:-}"; do
@@ -91,7 +93,7 @@ done
 node -e '
 const fs=require("fs");const p=process.argv[1];const j=JSON.parse(fs.readFileSync(p,"utf8"));
 j.build.base.env.EXPO_PUBLIC_API_URL=process.argv[2];j.build.base.env.EXPO_PUBLIC_WEB_URL=process.argv[3];
-fs.writeFileSync(p,JSON.stringify(j,null,2)+"\n");' "$APP/eas.json" "$API_URL" "https://$PAGES_PROJECT.pages.dev"
+fs.writeFileSync(p,JSON.stringify(j,null,2)+"\n");' "$APP/eas.json" "$API_URL" "$WEB_URL"
 echo "app/eas.json now builds the store apps for $API_URL"
 
 step "Building the web app"
@@ -112,8 +114,8 @@ for u in "${PLAY_URL:-}" "${APPSTORE_URL:-}"; do
   [[ -z "$u" || "$u" =~ ^https://[A-Za-z0-9./?=_%-]+$ ]] || { echo "Store links must be plain https:// addresses."; exit 1; }
 done
 printf '{"play":"%s","appstore":"%s"}\n' "${PLAY_URL:-}" "${APPSTORE_URL:-}" > dist/download/stores.json
-# Pages: send every unknown path to the app (it has its own screens).
-printf '/download  /download/index.html  200\n/privacy  /privacy/index.html  200\n/*  /index.html  200\n' > dist/_redirects
+# Unknown paths open the app: set in web/wrangler.jsonc (not_found_handling), so no _redirects file.
+rm -f dist/_redirects
 cat > dist/_headers <<'EOF'
 /_expo/static/*
   Cache-Control: public, max-age=31536000, immutable
@@ -124,11 +126,13 @@ cat > dist/_headers <<'EOF'
   Referrer-Policy: strict-origin-when-cross-origin
 EOF
 
-step "Publishing the web app (Pages)"
-cd "$API"
-$W pages project list 2>/dev/null | grep -q "$PAGES_PROJECT" || $W pages project create "$PAGES_PROJECT" --production-branch main
-$W pages deploy "$APP/dist" --project-name "$PAGES_PROJECT" --branch main --commit-dirty=true | tee "$SECRETS/pages.log" | grep -E "https://" || true
-WEB_URL="https://$PAGES_PROJECT.pages.dev"
+step "Publishing the web app"
+# The files are packed into a small Worker (no separate file upload, which this kind of
+# connection can't do), then deployed with the same wrangler as the API.
+node "$ROOT/scripts/web-worker.mjs"
+cd "$ROOT/web"
+"$API/node_modules/.bin/wrangler" deploy | tee "$SECRETS/web.log" | grep -E "https://|Uploaded|Deployed" || true
+grep -q "$WEB_URL" "$SECRETS/web.log" || echo "NOTE: check the web app address in secrets/web.log"
 
 echo
 echo "Done."

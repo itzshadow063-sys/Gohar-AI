@@ -73,3 +73,11 @@ No pictures, no generated documents, no teacher mode. Removed from app, server, 
 - store/: Play icon 512, feature graphic, screenshots (Play 1080x1920, App Store 1320x2868; EN 4 + UR 3) via scripts/store-pictures.mjs from the demo build (sample books; remake with DEMO_URL after real books).
 - Tests: API 185, app 7, pipeline 16, e2e 4 (with privacy link).
 - Left: only owner items (OWNER_GUIDE section 4): Cloudflare token + credits, support email, book PDFs via Remote Control, 20 real questions, one-time budget approval, Expo/Play/Apple accounts, permission letter, 12 testers, ARL folder.
+
+## 2 Dec 2026: LIVE
+- Web app https://gohar-ai.itzshadow063.workers.dev · API https://gohar-ai-api.itzshadow063.workers.dev (free plan). D1 gohar-ai (apac) with migrations 0001-0004; secrets DEVICE_SALT, ADMIN_TOKEN set (admin token in secrets/, gitignored).
+- AI gateway gohar-ai created via API: collect_logs false, authentication true, workers_ai_billing_mode unified. config ai_gateway_id still '' (switch on with the model test, once books exist; then confirm credits really pay).
+- Cloudflare token: user token via environment network secret (proxy-injected). It lacks Memberships:Read, so wrangler needs CLOUDFLARE_ACCOUNT_ID (kept in the session scratchpad, not in git).
+- Pages is now "part of Workers" and asset uploads use a session JWT that the proxy overwrites (401). So the web app is a Worker with the files packed in as Data modules (web/, scripts/web-worker.mjs; ~0.9 MB gzip of 3 MB). deploy.sh does it.
+- Bug found live and fixed: <style id="gohar-loader"> shared the loader's id, so hideWebLoader removed the style first and the loader stayed ~4 s. Renamed to gohar-loader-css; e2e now requires the loader gone within 2 s of the class screen.
+- Live check: health/catalog/app-version 200; /, /download, /privacy, /chat, manifest 200; loader gone 15 ms after the class screen; no page errors.

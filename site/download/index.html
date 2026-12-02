@@ -145,7 +145,7 @@
   setLang(saved || ((navigator.language || '').indexOf('ur') === 0 ? 'ur' : 'en'));
   btn.addEventListener('click', function () { setLang(body.classList.contains('ur') ? 'en' : 'ur'); });
   // Store links come from stores.json, written by scripts/deploy.sh once each store app is live.
-  fetch('stores.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (links) {
+  fetch('/download/stores.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (links) {
     Array.prototype.forEach.call(document.querySelectorAll('[data-store]'), function (a) {
       var url = links[a.getAttribute('data-store')];
       if (typeof url === 'string' && /^https:\/\//.test(url)) {

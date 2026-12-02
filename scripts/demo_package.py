@@ -10,7 +10,7 @@ html = open(os.path.join(dist, "index.html"), encoding="utf-8").read()
 srcs = re.findall(r'<script src="([^"]+)"', html)
 style = re.search(r'<style id="expo-reset">(.*?)</style>', html, re.S).group(1)
 # The first loading screen (public/index.html), shown until the app's own one is ready.
-loader_css = re.search(r'<style id="gohar-loader">(.*?)</style>', html, re.S)
+loader_css = re.search(r'<style id="gohar-loader-css">(.*?)</style>', html, re.S)
 loader_html = re.search(r'<!--loader-->(.*?)<!--/loader-->', html, re.S)
 loader_css = loader_css.group(1) if loader_css else ""
 loader_html = loader_html.group(1) if loader_html else ""

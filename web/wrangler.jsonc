@@ -1,0 +1,11 @@
+{
+  // Gohar AI web app: the built app (app/dist) packed into a small Worker by
+  // scripts/web-worker.mjs, then deployed by scripts/deploy.sh. About 1 MB compressed
+  // (the free plan allows 3 MB). Serving it uses very little computer time.
+  "$schema": "../api/node_modules/wrangler/config-schema.json",
+  "name": "gohar-ai",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "rules": [{ "type": "Data", "globs": ["**/*.bin"], "fallthrough": false }],
+  "observability": { "enabled": true }
+}

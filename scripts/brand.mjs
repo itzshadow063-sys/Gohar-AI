@@ -111,7 +111,7 @@ export function webIndexHtml() {
       body { overflow: hidden; }
       #root { display: flex; height: 100%; flex: 1; }
     </style>
-    <style id="gohar-loader">
+    <style id="gohar-loader-css">
       #gohar-loader { position: fixed; inset: 0; background: ${BRAND.green}; color: #fff; z-index: 1000; transition: opacity 0.2s ease;
         font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
       #gohar-loader .mark { position: absolute; left: 50%; top: 50%; width: 200px; height: 200px; margin: -100px 0 0 -100px; }

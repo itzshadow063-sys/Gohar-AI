@@ -1,6 +1,20 @@
 # Gohar AI — owner guide (plain language)
 
-Last updated: 1 Dec 2026.
+Last updated: 2 Dec 2026.
+
+## 0. Live now (2 Dec 2026)
+
+| | Address |
+|---|---|
+| **Web app** (give this link to Gohar for the QR popup) | https://gohar-ai.itzshadow063.workers.dev |
+| "Get the app" page | https://gohar-ai.itzshadow063.workers.dev/download |
+| Privacy policy (for both stores) | https://gohar-ai.itzshadow063.workers.dev/privacy |
+| Server (API) | https://gohar-ai-api.itzshadow063.workers.dev |
+| Owner page | https://gohar-ai-api.itzshadow063.workers.dev/admin (admin token: `secrets/admin-token.txt`, kept off GitHub) |
+
+Running on Cloudflare's **free plan**. The AI gateway **gohar-ai** (logging off, paid from credits) is created; the app switches to it when Gohar's books are loaded and the model test runs. Until then it shows "No books are available yet".
+
+**Web hosting note:** the web app is packed into a small Worker (`web/`, made by `scripts/web-worker.mjs`) instead of Cloudflare Pages: Cloudflare now hosts websites as Workers, and this cloud session can't use the separate file-upload step.
 
 ## 1. What is built and tested
 
@@ -63,8 +77,8 @@ The product is finished on my side. Everything below needs a person: a login, a 
 
 | # | You do | Cost | Then I do |
 |---|---|---|---|
-| 1 | **Cloudflare:** free account + API token (paste into the secure form I open, never in the chat) | $0 | Put the server and web app online (`scripts/deploy.sh`). The store builds get the server address automatically. |
-| 2 | **Cloudflare AI credits:** AI → AI Gateway → gateway **gohar-ai**, logging off, pay with credits, add $20 | $21 | Switch the app to use the credits (one setting). |
+| 1 | ~~Cloudflare account + API token~~ **done** | $0 | ~~Put it online~~ **done, 2 Dec** |
+| 2 | ~~Cloudflare AI credits~~ **bought**; gateway created by me | $21 | Switch the app to the credits when books are in. |
 | 4 | **Gohar's book PDFs:** on your Windows PC, Claude desktop app → Settings → Claude Code → Remote Control, share the books folder | $0 | Run the book script with you (text only; PDFs never leave the PC), upload the text, make the books searchable (about $0.05). |
 | 5 | **20 real questions** from Gohar teachers (`scripts/model-test-questions.json`) | under $0.05 | Run the model test, pick the model, tune the search settings. |
 | 6 | **Approve the one-time budget** for ready-made exercise answers | about $4–7 | Make them in advance, so most exercise questions cost nothing afterwards. |
@@ -88,11 +102,11 @@ Google is bringing in **developer verification for Android apps installed from o
 
 ## 7. How to use the owner tools
 
-- **Owner page:** open `https://<api address>/admin` and paste the admin token (it's in `secrets/admin-token.txt` after deploying; keep it private).
+- **Owner page:** open `https://gohar-ai-api.itzshadow063.workers.dev/admin` and paste the admin token (it's in `secrets/admin-token.txt` after deploying; keep it private).
 - **Command line** (I can run these for you):
   - `node scripts/owner.mjs stats`: today's spend, and messages answered free vs by AI.
   - `node scripts/owner.mjs pregenerate all`: shows the cost first; nothing is made without `--yes`.
   - `node scripts/owner.mjs config arl_mode '"active"'`: switch ARL on, only after the shadow check shows answers are unchanged.
   - `node scripts/brand.mjs`: remake every logo file after a change to the drawing.
-  - `node scripts/store-pictures.mjs`: remake the store pictures (with `DEMO_URL=<web app address>` once real books are in).
+  - `node scripts/store-pictures.mjs`: remake the store pictures (with `DEMO_URL=https://gohar-ai.itzshadow063.workers.dev/` once real books are in).
   - `PLAY_URL=… APPSTORE_URL=… bash scripts/deploy.sh`: once a store app is public, this lights up its button on the "Get the app" page and the in-app update link.

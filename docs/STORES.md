@@ -83,7 +83,7 @@ The first Android upload is done by hand in Play Console (Internal testing → u
 
 **Keywords (Apple):** Gohar, textbook, homework, study, Urdu, science, maths, school, Pakistan
 
-**Privacy policy URL:** `https://<web app address>/privacy` (published with the web app)
+**Privacy policy URL:** `https://gohar-ai.itzshadow063.workers.dev/privacy`
 
 ## 5. Form answers
 
@@ -113,7 +113,7 @@ The first Android upload is done by hand in Play Console (Internal testing → u
 **Store pictures (ready in `store/`)**
 - Google Play: icon `store/play-icon-512.png`, feature graphic `store/play/feature-graphic-1024x500.jpg`, phone screenshots `store/play/en/1–4.jpg` (English listing) and `store/play/ur/1–3.jpg` (Urdu listing), 1080 × 1920.
 - App Store: iPhone 6.9-inch screenshots `store/appstore/en/1–4.jpg` and `store/appstore/ur/1–3.jpg`, 1320 × 2868. The app is iPhone-only (not iPad), so no iPad screenshots are needed.
-- They are made from the **sample books**. Once Gohar's books are live, remake them from the real app: `DEMO_URL=https://<web app address>/ node scripts/store-pictures.mjs`.
+- They are made from the **sample books**. Once Gohar's books are live, remake them from the real app: `DEMO_URL=https://gohar-ai.itzshadow063.workers.dev/ node scripts/store-pictures.mjs`.
 
 ## 6. Already prepared in the code
 

@@ -19,6 +19,8 @@ test('class -> subject -> question -> answer', { timeout: 90_000 }, async () => 
   try {
     await page.goto(WEB);
     await page.waitForSelector(vis('screen-class'), { timeout: 20_000 });
+    // The first page's loading screen is gone as soon as the app shows (not left up until its 4 s safety timer).
+    await page.waitForFunction(() => !document.getElementById('gohar-loader'), null, { timeout: 2000 });
     await page.locator(vis('class-5')).click();
     await page.waitForSelector(vis('screen-subject'));
     await page.locator(vis('subject-science')).click();

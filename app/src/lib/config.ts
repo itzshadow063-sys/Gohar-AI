@@ -17,7 +17,8 @@ export const API_URL = apiUrl();
 /** Where the web app (and its privacy page) lives. Set EXPO_PUBLIC_WEB_URL when building. */
 function webUrl(): string {
   if (Platform.OS === 'web' && typeof window !== 'undefined') return window.location.origin;
-  return (process.env.EXPO_PUBLIC_WEB_URL || 'https://gohar-ai.pages.dev').replace(/\/$/, '');
+  // The web app sits next to the API: gohar-ai-api.<name>.workers.dev -> gohar-ai.<name>.workers.dev
+  return (process.env.EXPO_PUBLIC_WEB_URL || API_URL.replace('://gohar-ai-api.', '://gohar-ai.')).replace(/\/$/, '');
 }
 export const WEB_URL = webUrl();
 export const PRIVACY_URL = `${WEB_URL}/privacy`;
