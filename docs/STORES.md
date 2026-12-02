@@ -28,7 +28,7 @@ I add it to the review notes in both stores.
 
 Also needed:
 1. **Expo account** (free) to make the store builds.
-2. **A support email address** for Gohar AI. Both stores show it, and it goes on the privacy page.
+2. **Contact email:** the store accounts' own Gmail / Apple ID email is used (no separate support email). The privacy page says "contact Gohar Publishers".
 3. **Confirm the app ID** `com.goharpublishers.ai`. **It can never be changed after the first upload.**
 
 ## 2. Timeline

@@ -65,7 +65,6 @@ The product is finished on my side. Everything below needs a person: a login, a 
 |---|---|---|---|
 | 1 | **Cloudflare:** free account + API token (paste into the secure form I open, never in the chat) | $0 | Put the server and web app online (`scripts/deploy.sh`). The store builds get the server address automatically. |
 | 2 | **Cloudflare AI credits:** AI → AI Gateway → gateway **gohar-ai**, logging off, pay with credits, add $20 | $21 | Switch the app to use the credits (one setting). |
-| 3 | **Support email** (e.g. a new Gmail) | $0 | Put it on the privacy page and in the store listings. |
 | 4 | **Gohar's book PDFs:** on your Windows PC, Claude desktop app → Settings → Claude Code → Remote Control, share the books folder | $0 | Run the book script with you (text only; PDFs never leave the PC), upload the text, make the books searchable (about $0.05). |
 | 5 | **20 real questions** from Gohar teachers (`scripts/model-test-questions.json`) | under $0.05 | Run the model test, pick the model, tune the search settings. |
 | 6 | **Approve the one-time budget** for ready-made exercise answers | about $4–7 | Make them in advance, so most exercise questions cost nothing afterwards. |
