@@ -4,6 +4,7 @@ import { ChooseShell } from '../components/Shell';
 import { StateMessage } from '../components/ui';
 import { openChat } from '../lib/nav';
 import { useStore } from '../lib/store';
+import { subjectIcon, subjectTone } from '../lib/tones';
 
 /** Only shown when a class and subject has more than one book (different syllabus). */
 export default function ChooseSyllabus() {
@@ -30,7 +31,7 @@ export default function ChooseSyllabus() {
     <ChooseShell title={t.chooseBook} hint={`${cls.label[lang]} · ${subject.label[lang]} — ${t.chooseBookHint}`} back testID="screen-syllabus">
       <ChoiceGrid
         testIDPrefix="book"
-        items={subject.books.map((b) => ({ id: b.id, label: b.syllabus[lang] || b.title[lang], sub: b.title[lang] }))}
+        items={subject.books.map((b) => ({ id: b.id, label: b.syllabus[lang] || b.title[lang], sub: b.title[lang], icon: subjectIcon(subject.icon), tone: subjectTone(subject.id) }))}
         onPick={(id) => {
           update({ bookId: id, classId: cls.id, subjectId: subject.id });
           openChat();

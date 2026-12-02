@@ -3,6 +3,7 @@ import { ChoiceGrid, ChoiceSkeleton } from '../components/ChoiceGrid';
 import { ChooseShell } from '../components/Shell';
 import { StateMessage } from '../components/ui';
 import { useStore } from '../lib/store';
+import { classBadge, classTone } from '../lib/tones';
 
 export default function ChooseClass() {
   const { t, lang, catalog, catalogState, reloadCatalog, offline } = useStore();
@@ -24,7 +25,7 @@ export default function ChooseClass() {
       {classes.length ? (
         <ChoiceGrid
           testIDPrefix="class"
-          items={classes.map((c) => ({ id: c.id, label: c.label[lang] }))}
+          items={classes.map((c) => ({ id: c.id, label: c.label[lang], tone: classTone(c.id), ...classBadge(c.id) }))}
           onPick={(id) => router.push({ pathname: '/subject', params: { class: id } })}
         />
       ) : null}

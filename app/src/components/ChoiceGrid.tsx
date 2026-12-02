@@ -1,13 +1,19 @@
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useStore } from '../lib/store';
 import { colors, radius, space } from '../lib/theme';
+import type { Tone } from '../lib/tones';
 import { AppText, Icon, type IconName } from './ui';
 
 export interface Choice {
   id: string;
   label: string;
   sub?: string;
+  /** Icon on the coloured tile. */
   icon?: IconName;
+  /** Short text on the coloured tile instead of an icon (a class number). */
+  badge?: string;
+  /** Card colours. Without one, the card is plain white with an accent icon. */
+  tone?: Tone;
 }
 
 /** Large tappable cards in a grid (2 columns on phones, more on wide screens). */
@@ -20,30 +26,45 @@ export function ChoiceGrid({ items, onPick, testIDPrefix }: { items: Choice[]; o
   const cardW = Math.floor((inner - gap * (cols - 1)) / cols);
   return (
     <View style={[s.grid, { gap, flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-      {items.map((it) => (
-        <Pressable
-          key={it.id}
-          testID={`${testIDPrefix}-${it.id}`}
-          accessibilityRole="button"
-          accessibilityLabel={it.label}
-          onPress={() => onPick(it.id)}
-          style={({ pressed }) => [s.card, { width: cardW }, pressed && { backgroundColor: colors.surfaceStrong, transform: [{ scale: 0.985 }] }]}
-        >
-          {it.icon ? (
-            <View style={s.icon}>
-              <Icon name={it.icon} size={22} color={colors.accent} />
-            </View>
-          ) : null}
-          <AppText style={[s.label, !it.icon && s.labelBig]} numberOfLines={2}>
-            {it.label}
-          </AppText>
-          {it.sub ? (
-            <AppText style={s.sub} numberOfLines={2}>
-              {it.sub}
+      {items.map((it) => {
+        const tone = it.tone;
+        const hasTile = !!(it.icon || it.badge);
+        return (
+          <Pressable
+            key={it.id}
+            testID={`${testIDPrefix}-${it.id}`}
+            accessibilityRole="button"
+            accessibilityLabel={it.sub ? `${it.label}, ${it.sub}` : it.label}
+            onPress={() => onPick(it.id)}
+            style={({ pressed }) => [
+              s.card,
+              { width: cardW },
+              tone && { backgroundColor: tone.bg, borderColor: tone.bg },
+              pressed && (tone ? s.pressedTone : s.pressed),
+            ]}
+          >
+            {hasTile ? (
+              <View style={[s.tile, { alignSelf: rtl ? 'flex-end' : 'flex-start' }, tone ? { backgroundColor: tone.fg } : s.tilePlain]}>
+                {it.badge ? (
+                  <AppText urdu={false} style={[s.badge, it.badge.length > 2 && { fontSize: 17 }]} numberOfLines={1}>
+                    {it.badge}
+                  </AppText>
+                ) : (
+                  <Icon name={it.icon!} size={24} color={tone ? '#FFFFFF' : colors.accent} />
+                )}
+              </View>
+            ) : null}
+            <AppText style={[s.label, !hasTile && s.labelBig]} numberOfLines={2}>
+              {it.label}
             </AppText>
-          ) : null}
-        </Pressable>
-      ))}
+            {it.sub ? (
+              <AppText style={s.sub} numberOfLines={2}>
+                {it.sub}
+              </AppText>
+            ) : null}
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -66,17 +87,21 @@ export function ChoiceSkeleton({ count = 6 }: { count?: number }) {
 const s = StyleSheet.create({
   grid: { flexWrap: 'wrap' },
   card: {
-    minHeight: 96,
+    minHeight: 112,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.line,
     backgroundColor: colors.bg,
     padding: space.lg,
     justifyContent: 'center',
-    gap: space.sm,
+    gap: space.sm + 2,
   },
-  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 17, fontWeight: '600' },
+  pressed: { backgroundColor: colors.surfaceStrong, transform: [{ scale: 0.985 }] },
+  pressedTone: { opacity: 0.85, transform: [{ scale: 0.985 }] },
+  tile: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  tilePlain: { backgroundColor: colors.accentSoft },
+  badge: { color: '#FFFFFF', fontSize: 21, lineHeight: 26, fontWeight: '800' },
+  label: { fontSize: 17, lineHeight: 23, fontWeight: '700', color: colors.ink },
   labelBig: { fontSize: 20 },
-  sub: { fontSize: 13, color: colors.muted },
+  sub: { fontSize: 13, color: colors.inkSoft },
 });
