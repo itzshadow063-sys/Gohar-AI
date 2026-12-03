@@ -229,3 +229,42 @@ def test_sql_writes_sources():
     sql = "\n".join(book_sql(mark_book(_answer_book())))
     assert "'teacher');" in sql and "'answers');" in sql
     assert "MODEL ANSWERS from the book''s answer key. Exercise 1.1 part A (page 3)." in sql
+
+
+# ---------- Urdu stored backwards ----------
+from gohar_pipeline.answerkey import has_teacher_material  # noqa: E402
+from gohar_pipeline.visual_urdu import best_line, fix_line, looks_reversed  # noqa: E402
+
+
+def _chars(spec):
+    """spec: [(text, right_edge)] in PDF order."""
+    return [{"c": c, "bbox": (0, 0, edge, 0)} for c, edge in spec]
+
+
+def test_backwards_urdu_is_repaired():
+    # "پڑھنے سے پہلے" as such a PDF stores it: "ڑپےنھ ےس ےلہپ"; each joined group shares a right edge
+    spec = [("ڑ", 328.7), ("پ", 328.7), ("ے", 320.4), ("ن", 320.4), ("ھ", 320.4), (" ", 304.3),
+            ("ے", 304.0), ("س", 304.0), (" ", 288.4), ("ے", 288.1), ("ل", 288.1), ("ہ", 288.1), ("پ", 288.1)]
+    assert fix_line(_chars(spec)) == "پڑھنے سے پہلے"
+    assert best_line(_chars(spec)) == "پڑھنے سے پہلے"
+    # "جماعت" stored as "امجتع", with a vowel mark kept on its letter
+    assert fix_line(_chars([("ا", 137.2), ("م", 137.2), ("ج", 137.2), ("ت", 129.1), ("ع", 129.1)])) == "جماعت"
+
+
+def test_correct_urdu_lines_are_kept():
+    # a line already in reading order: every letter its own edge -> unchanged
+    line = "یہ کتاب میں ہے"
+    spec = [(c, 300 - i * 5) for i, c in enumerate(line)]
+    assert best_line(_chars(spec)) == line
+    assert best_line(_chars([("A", 10), ("b", 20)])) == "Ab"
+
+
+def test_reversed_book_is_detected():
+    assert looks_reversed(" ".join(["ےس ںیکسی ےلہپ ہک"] * 20))
+    assert not looks_reversed(" ".join(["سے پہلے کہ سکیں"] * 20))
+
+
+def test_teacher_markers():
+    for t in ["Teacher’s Note: read aloud", "Teacher's Corner", "Dear Teachers!", "For Teachers", "Teachers, help students", "اساتذہ کے لیے"]:
+        assert has_teacher_material(t), t
+    assert not has_teacher_material("Asad’s teacher asked the class")

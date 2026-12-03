@@ -11,15 +11,28 @@ NUM_ONLY = re.compile(
 )
 
 
+# A running header with the page number stuck to it, e.g. "اُردُو جماعت اوّل11".
+GLUED = re.compile(r"^\s*\D{4,60}?[^\d\s](\d{1,3})\s*$|^\s*(\d{1,3})[^\d\s]\D{4,60}$")
+
+
 def number_candidates(lines_top: list, lines_bottom: list) -> list:
-    """Numbers that stand alone on a line in the top or bottom strip of a page."""
+    """Numbers that stand alone on a line in the top or bottom strip of a page.
+    Only when there are none: a number stuck to the start or end of a header line."""
     out = []
-    for line in list(lines_bottom) + list(lines_top):
+    lines = list(lines_bottom) + list(lines_top)
+    for line in lines:
         m = NUM_ONLY.match(ascii_digits(line))
         if m:
             v = int(m.group(1))
             if 0 < v < 2000:
                 out.append(v)
+    if not out:
+        for line in lines:
+            m = GLUED.match(ascii_digits(line))
+            if m:
+                v = int(m.group(1) or m.group(2))
+                if 0 < v < 1000:
+                    out.append(v)
     return out
 
 

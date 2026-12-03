@@ -20,10 +20,10 @@ ANSWER_HEAD = re.compile(
     re.IGNORECASE,
 )
 TEACHER_MARK = re.compile(
-    r"teaching focus|teacher'?s?['’]? ?(?:corner|note|notes|guide|tip|tips|resource|resources)|note for (?:the )?teachers?|"
-    r"for the teacher|teaching (?:tips|strategies|notes)|lesson plan|students['’]? learning outcomes|"
-    r"اساتذہ کے لیے|استاد کے لیے|ہدایات برائے اساتذہ|اساتذہ کے لئے|برائے اساتذہ|تدریسی",
-    re.IGNORECASE,
+    r"teaching focus|teachers?['’]?s?['’]? ?(?:corner|note|notes|guide|tip|tips|resource|resources)|note for (?:the )?teachers?|"
+    r"for (?:the )?teachers?\b|dear teachers?|^teachers?,|teaching (?:tips|strategies|notes)|lesson plan|students['’]? learning outcomes|"
+    r"اساتذہ کے لیے|اساتذہ کرام|استاد کے لیے|ہدایات برائے اساتذہ|اساتذہ کے لئے|برائے اساتذہ|تدریسی",
+    re.IGNORECASE | re.MULTILINE,
 )
 EXERCISE_RE = re.compile(r"\b(?:exercise|ex\.?|مشق)\s*(?:no\.?\s*)?(\d{1,2}(?:\.\d{1,2})?)", re.IGNORECASE)
 # "A Write the following ..." or "A. (1) ..." at the start of a line

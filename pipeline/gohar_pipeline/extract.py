@@ -1,6 +1,7 @@
 """Reads one book PDF: text of every page, printed page numbers, chapters and exercise questions."""
 import os
 import re
+from collections import Counter
 from typing import Callable, Optional
 
 import pymupdf
@@ -9,6 +10,7 @@ from .answerkey import mark_book
 from .chapters import chapter_for_page, finalize, from_toc, heading_on_page
 from .pages import assign_printed_numbers, edge_lines, number_candidates, repeated_lines
 from .questions import find_questions
+from .visual_urdu import best_line, looks_reversed
 from .text import clean, looks_unreadable, script_stats
 
 TESSDATA_GUESSES = [
@@ -28,15 +30,22 @@ def tessdata_dir() -> Optional[str]:
     return None
 
 
-def page_lines(page, textpage=None) -> list:
-    """[(y_top, text)] in the PDF's own reading order."""
-    d = page.get_text("dict", textpage=textpage) if textpage is not None else page.get_text("dict")
+def page_lines(page, textpage=None, visual_urdu: bool = False) -> list:
+    """[(y_top, text)] in the PDF's own reading order.
+    visual_urdu: the book stores Urdu letter groups backwards; repair each line (see visual_urdu.py)."""
+    if visual_urdu and textpage is None:
+        d = page.get_text("rawdict")
+    else:
+        d = page.get_text("dict", textpage=textpage) if textpage is not None else page.get_text("dict")
     out = []
     for block in d.get("blocks", []):
         if block.get("type", 0) != 0:
             continue
         for line in block.get("lines", []):
-            t = "".join(span.get("text", "") for span in line.get("spans", []))
+            if visual_urdu and textpage is None:
+                t = best_line([c for span in line.get("spans", []) for c in span.get("chars", [])])
+            else:
+                t = "".join(span.get("text", "") for span in line.get("spans", []))
             t = re.sub(r"\s+", " ", t).strip()
             if t:
                 out.append((line["bbox"][1], t))
@@ -59,8 +68,14 @@ def extract_book(pdf_path: str, meta: dict, ocr: str = "auto", dpi: int = 300, l
     raw = []
     ocr_pages = 0
     warnings = []
+    visual = False
+    if language == "ur":
+        sample = " ".join(doc[i].get_text() for i in range(0, doc.page_count, max(1, doc.page_count // 12)))
+        visual = looks_reversed(sample)
+        if visual:
+            warnings.append("Urdu letters were stored backwards in the PDF; repaired line by line (spot-check a few pages)")
     for i, page in enumerate(doc):
-        lines = page_lines(page)
+        lines = page_lines(page, visual_urdu=visual)
         text = "\n".join(t for _, t in lines)
         need = ocr == "always" or (ocr == "auto" and looks_unreadable(text, language))
         if need and ocr != "never":
@@ -84,6 +99,16 @@ def extract_book(pdf_path: str, meta: dict, ocr: str = "auto", dpi: int = 300, l
         top, bottom = edge_lines(r["lines"], r["height"])
         cands.append(number_candidates(top, bottom))
     printed = assign_printed_numbers(cands)
+    found = sum(1 for p in printed if p is not None)
+    if 0 < found < len(raw) * 0.5:
+        # Few numbers could be read (e.g. picture pages): use the most common offset for every page.
+        offs = Counter(i - c[0] for i, c in enumerate(cands) if len(c) == 1)
+        if offs and offs.most_common(1)[0][1] >= 3:
+            off = offs.most_common(1)[0][0]
+            printed = [i - off if i - off >= 1 else None for i in range(len(raw))]
+            warnings.append(f"Page numbers read on only {found} of {len(raw)} pages; the rest follow the same order (check!)")
+        else:
+            printed = [None] * len(raw)  # falls back to PDF page order below
     if all(p is None for p in printed):
         warnings.append("No printed page numbers found: using PDF page order (check!)")
         printed = list(range(1, len(raw) + 1))
