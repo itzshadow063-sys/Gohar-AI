@@ -1,6 +1,6 @@
 # Gohar AI — owner guide (plain language)
 
-Last updated: 2 Dec 2026.
+Last updated: 3 Dec 2026.
 
 ## 0. Live now (2 Dec 2026)
 
@@ -12,7 +12,13 @@ Last updated: 2 Dec 2026.
 | Server (API) | https://gohar-ai-api.itzshadow063.workers.dev |
 | Owner page | https://gohar-ai-api.itzshadow063.workers.dev/admin (admin token: `secrets/admin-token.txt`, kept off GitHub) |
 
-Running on Cloudflare's **free plan**. The AI gateway **gohar-ai** (logging off, paid from credits) is created; the app switches to it when Gohar's books are loaded and the model test runs. Until then it shows "No books are available yet".
+Running on Cloudflare's **free plan**. AI is paid from your **prepaid credits** through the gateway **gohar-ai** (logging off).
+
+**Books (3 Dec 2026):** 33 books are loaded (Prep to Class 5). Their text came from the PDFs by OCR, which was messy, so the AI re-read every exercise page and saved the questions with the book's own numbers (Urdu parts (الف), (ب) work too). All books are searchable. Cost of all this: under $0.50 from the credits.
+
+**AI models:** Cloudflare retired the old main model (Qwen3) on 20 Nov 2026. Now: **Gemma 4** (main, "thinking" switched off so it answers quickly) and **gpt-oss-20b** (backup).
+
+**When new books are uploaded:** `GOHAR_API=<server> node scripts/owner.mjs embed all`, then `node scripts/read-exercises.mjs <bookId ...>` (English books are best with `--model @cf/openai/gpt-oss-20b`, Urdu books with `--model @cf/google/gemma-4-26b-a4b-it`). Both are paid from the one-time budget.
 
 **Web hosting note:** the web app is packed into a small Worker (`web/`, made by `scripts/web-worker.mjs`) instead of Cloudflare Pages: Cloudflare now hosts websites as Workers, and this cloud session can't use the separate file-upload step.
 

@@ -81,3 +81,11 @@ No pictures, no generated documents, no teacher mode. Removed from app, server, 
 - Pages is now "part of Workers" and asset uploads use a session JWT that the proxy overwrites (401). So the web app is a Worker with the files packed in as Data modules (web/, scripts/web-worker.mjs; ~0.9 MB gzip of 3 MB). deploy.sh does it.
 - Bug found live and fixed: <style id="gohar-loader"> shared the loader's id, so hideWebLoader removed the style first and the loader stayed ~4 s. Renamed to gohar-loader-css; e2e now requires the loader gone within 2 s of the class screen.
 - Live check: health/catalog/app-version 200; /, /download, /privacy, /chat, manifest 200; loader gone 15 ms after the class screen; no page errors.
+
+## 3 Dec 2026: Android builds, books fixed
+- Expo team ibrahim063s-team, project gohar-ai (c1d46a88...). Builds: APK (preview) and AAB (production, versionCode 2) FINISHED; keystore on Expo. expo-asset added (peer of expo-audio).
+- Someone uploaded 33 books (Prep-Class 5) from the PC. Text is poor OCR (English: page images) and InPage glyph damage (Urdu); question detection found ~0 in Urdu books; nothing embedded.
+- Qwen3-30b was deprecated by Cloudflare 2026-11-20 (error 5028); Gemma 4 burned all tokens on reasoning (empty content). Fix: chat_template_kwargs.enable_thinking=false for gemma-4, reasoning_effort low for gpt-oss; main gemma-4, backup gpt-oss-20b (migration 0005).
+- New owner routes /admin/exercise-pages, /admin/read-exercises + scripts/read-exercises.mjs: AI reads each exercise page's text and stores questions with printed numbers. English: gpt-oss-20b (numbers as printed). Urdu: Gemma 4 (gpt-oss found nothing in Urdu).
+- Lookup fallbacks: 'question 2' -> only B2 on page; '1b'/'1 ب' -> question whose text is marked (b)/(ب).
+- All 33 books embedded (fingerprints). one_time_budget_usd 1.5; ai_gateway_id gohar-ai.
