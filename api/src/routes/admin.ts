@@ -1,5 +1,6 @@
 import { CapReached, completeAnswer, embedMany } from '../ai/runner';
 import { isAdmin } from '../auth';
+import { EXERCISE_HINT, exerciseMessages, parseExercises } from '../chat/exercises';
 import { buildMessages, maxTokensFor, systemPrompt } from '../chat/prompts';
 import { clearSmallTalkCache } from '../chat/pipeline';
 import { clearConfigCache, GATEWAY_ID_RE, HARD_MAX_DAILY_USD } from '../config';
@@ -68,6 +69,8 @@ export async function adminRoute(c: ReqCtx, path: string): Promise<Response> {
   if (m === 'POST' && path === '/admin/embed') return embedBook(oneTime);
   if (m === 'POST' && path === '/admin/pregenerate') return pregenerate(oneTime);
   if (m === 'POST' && path === '/admin/model-test') return modelTest(oneTime);
+  if (m === 'GET' && path === '/admin/exercise-pages') return exercisePages(c);
+  if (m === 'POST' && path === '/admin/read-exercises') return readExercises(oneTime);
   throw new HttpError(404, 'not_found', 'Unknown admin path');
 }
 
@@ -290,4 +293,49 @@ async function modelTest(c: ReqCtx): Promise<Response> {
     out.push(row);
   }
   return json({ models, results: out });
+}
+
+/** Pages of a book worth reading for exercise questions: exercise words, or questions found before. */
+async function exercisePages(c: ReqCtx): Promise<Response> {
+  const bookId = str(c.url.searchParams.get('bookId'), 'bookId', 1, 80);
+  const [pages, old] = await c.db.batch([
+    c.db.prepare('SELECT printed_page, text FROM pages WHERE book_id = ? ORDER BY printed_page').bind(bookId),
+    c.db.prepare('SELECT DISTINCT printed_page FROM questions WHERE book_id = ?').bind(bookId),
+  ]);
+  const had = new Set((old!.results as { printed_page: number }[]).map((r) => r.printed_page));
+  const list = (pages!.results as { printed_page: number; text: string }[])
+    .filter((p) => had.has(p.printed_page) || EXERCISE_HINT.test(p.text))
+    .map((p) => p.printed_page);
+  return json({ bookId, pages: list, total: pages!.results.length });
+}
+
+/**
+ * Reads one page with the AI and replaces that page's exercise questions.
+ * Paid from the one-time budget (the owner sets it after approving the cost).
+ */
+async function readExercises(c: ReqCtx): Promise<Response> {
+  const b = await readJson<{ bookId?: string; page?: number; model?: string; debug?: boolean }>(c.req);
+  const bookId = str(b.bookId, 'bookId', 1, 80);
+  const page = Number(b.page);
+  if (!Number.isInteger(page)) throw new HttpError(400, 'bad_request', 'page must be a whole number');
+  const modelOverride = typeof b.model === 'string' && b.model.startsWith('@cf/') ? b.model : undefined;
+  const book = await getBook(c.db, bookId);
+  if (!book) throw new HttpError(404, 'not_found', 'No such book');
+  const row = await c.db.prepare('SELECT text, chapter FROM pages WHERE book_id = ? AND printed_page = ?').bind(bookId, page).first<{ text: string; chapter: number | null }>();
+  if (!row) throw new HttpError(404, 'not_found', 'No such page');
+  let reply;
+  try {
+    reply = await completeAnswer(c, exerciseMessages(book.titleEn, book.language, page, row.text.slice(0, 6000), modelOverride ?? c.cfg.chat_model), 1400, modelOverride);
+  } catch (e) {
+    if (e instanceof CapReached) return json({ ok: false, code: e.reason === 'credits' ? 'no_credit' : 'limit' }, 429);
+    if (b.debug) return json({ ok: false, error: e instanceof Error ? e.message.slice(0, 500) : String(e) }, 502);
+    throw e;
+  }
+  const items = parseExercises(reply.text);
+  if (b.debug) return json({ ok: true, debug: true, model: reply.model, costUsd: reply.costUsd, raw: reply.text.slice(0, 3000), parsed: items });
+  await c.db.batch([
+    c.db.prepare('DELETE FROM questions WHERE book_id = ? AND printed_page = ?').bind(bookId, page),
+    ...items.map((q) => c.db.prepare('INSERT INTO questions (book_id, printed_page, number, chapter, text) VALUES (?, ?, ?, ?, ?)').bind(bookId, page, q.number, row.chapter, q.text)),
+  ]);
+  return json({ ok: true, page, found: items.length, numbers: items.map((q) => q.number), costUsd: reply.costUsd, model: reply.model });
 }

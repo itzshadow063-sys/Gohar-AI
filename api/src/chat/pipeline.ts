@@ -196,23 +196,30 @@ async function modelReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, 
 
 // ---------- step b: page and question ----------
 
+/** The number as stored: the same, or B2 when only the page's second exercise has a question 2. */
+export function storedNumber(asked: string, onPage: string[]): string {
+  if (onPage.includes(asked)) return asked;
+  const alt = onPage.filter((n) => n.length === asked.length + 1 && /^[a-z]$/.test(n[0]!) && n.slice(1) === asked);
+  return alt.length === 1 ? alt[0]! : asked;
+}
+
 async function pageReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, ref: PageRef): Promise<Reply | null> {
   const db = rc.db;
   let page = ref.page;
-  const q = ref.question;
+  const asked = ref.question;
 
-  if (q && !page) {
+  if (asked && !page) {
     page = lastPageInHistory(input.history);
     if (!page && ref.chapter) {
       const row = await db
         .prepare('SELECT printed_page FROM questions WHERE book_id = ? AND chapter = ? AND number = ? ORDER BY printed_page LIMIT 1')
-        .bind(book.id, ref.chapter, q)
+        .bind(book.id, ref.chapter, asked)
         .first<{ printed_page: number }>();
       page = row?.printed_page;
     }
     if (!page) {
       await logStep(db, 'page_question');
-      return { source: 'clarify', lang, text: R.askWhichPage(q, lang) };
+      return { source: 'clarify', lang, text: R.askWhichPage(asked, lang) };
     }
   }
   if (!page) return null;
@@ -230,6 +237,8 @@ async function pageReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, r
         .all<{ number: string }>()
     ).results.map((r) => r.number);
 
+  // "question 2" when the page's exercises restart at 1 and this one is stored as B2.
+  const q = asked && /^\d+$/.test(asked) ? await storedNumber(asked, await onPage()) : asked;
   if (q) {
     const saved = await findExercise(db, book.id, book.textVersion, page, q, exerciseLangs(book, lang));
     if (saved) {

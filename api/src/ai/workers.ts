@@ -10,6 +10,16 @@ function readUsage(u: unknown): Usage | null {
 }
 
 /**
+ * Model-specific settings. Gemma 4 and gpt-oss "think" before answering; left on, Gemma 4
+ * spent all its words thinking and returned an empty answer (checked 3 Dec 2026).
+ */
+export function modelOptions(model: string): Record<string, unknown> {
+  if (model.includes('gemma-4')) return { chat_template_kwargs: { enable_thinking: false } };
+  if (model.includes('gpt-oss')) return { reasoning_effort: 'low' };
+  return {};
+}
+
+/**
  * Cloudflare Workers AI through the Worker's AI binding (no API key in code).
  * With a gateway id, every call goes through that AI Gateway, so it is paid from
  * the prepaid AI credits once the free daily amount is used.
@@ -39,12 +49,12 @@ export class WorkersAiClient implements AiClient {
   }
 
   async chatStream(model: string, messages: ChatMsg[], maxTokens: number): Promise<ChatStream> {
-    const body = (await this.run(model, { messages, max_tokens: maxTokens, stream: true, temperature: 0.3 })) as ReadableStream<Uint8Array>;
+    const body = (await this.run(model, { messages, max_tokens: maxTokens, stream: true, temperature: 0.3, ...modelOptions(model) })) as ReadableStream<Uint8Array>;
     return sseToChunks(body);
   }
 
   async chat(model: string, messages: ChatMsg[], maxTokens: number): Promise<{ text: string; usage: Usage | null }> {
-    const out = (await this.run(model, { messages, max_tokens: maxTokens, temperature: 0.3 })) as {
+    const out = (await this.run(model, { messages, max_tokens: maxTokens, temperature: 0.3, ...modelOptions(model) })) as {
       response?: string | object;
       choices?: { message?: { content?: string } }[];
       usage?: unknown;
