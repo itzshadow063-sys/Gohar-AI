@@ -30,6 +30,10 @@
         "android.permission.VIBRATE",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
       ]
     },
     "web": {
@@ -81,7 +85,8 @@
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "scheme": "goharai",
     "experiments": {
@@ -89,8 +94,17 @@
     },
     "extra": {
       "apiUrl": "",
-      "router": {}
+      "router": {
+        "root": "./src/app",
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "c1d46a88-338c-4c59-a073-866467978071"
+      }
     },
-    "description": "Gohar AI: study helper for Gohar Publishers books. Ask by typing or speaking; answers come as text from your selected book."
+    "description": "Gohar AI: study helper for Gohar Publishers books. Ask by typing or speaking; answers come as text from your selected book.",
+    "owner": "ibrahim063s-team"
   }
 }
