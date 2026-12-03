@@ -41,6 +41,9 @@ Once both stores are live, the download page switches to "Get it on Google Play"
 
 ## 3. Builds (Claude runs these with you)
 
+**Set up (3 Dec 2026):** Expo team account `ibrahim063s-team`, project `gohar-ai` (expo.dev → Projects → gohar-ai). Claude builds with an Expo access key saved in the cloud environment's secrets, never in the code. The Android signing key was created by Expo and is kept on Expo's servers. **Download a backup copy of it once** (expo.dev → gohar-ai → Credentials → Android → Download keystore) and keep it in two safe places. The version number goes up automatically with each store build.
+
+
 ```
 cd app
 npx eas-cli@latest login                                  # Gohar's Expo account
