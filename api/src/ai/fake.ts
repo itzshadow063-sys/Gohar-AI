@@ -47,7 +47,7 @@ export class FakeAiClient implements AiClient {
   private answer(messages: ChatMsg[]): string {
     const sys = messages.find((m) => m.role === 'system')?.content ?? '';
     const passages = sys.split(/BOOK PASSAGES:|CHAPTER TEXT:/)[1] ?? '';
-    const m = /\[p\. ?\d+\]\s*([^\n]+)/.exec(passages);
+    const m = /\[p\. ?\d+[^\]]*\]\s*([^\n]+)/.exec(passages);
     if (!m) return NOT_IN_BOOK_MARK;
     const first = m[1]!.split(/(?<=[.!?۔])\s/)[0] ?? m[1]!;
     if (sys.includes('Reply only with JSON')) {

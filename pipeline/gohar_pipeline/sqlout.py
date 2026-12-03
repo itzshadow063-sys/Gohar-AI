@@ -1,4 +1,5 @@
 """Writes the database import file (SQL) for Cloudflare D1. Text only."""
+from .answerkey import mark_book, passage_source
 from .chunk import passages as make_passages
 from .text import normalize_for_match, numbers_signature
 
@@ -17,6 +18,8 @@ def q(v) -> str:
 def book_sql(data: dict) -> list:
     """SQL statements that (re)load one book. Safe to run again: old rows are replaced,
     the text version goes up, and old shared chat answers for the book are cleared."""
+    if "extra_passages" not in data:  # books read before model answers were found
+        mark_book(data)
     b = data["book"]
     bid = b["id"]
     st = [
@@ -39,7 +42,11 @@ def book_sql(data: dict) -> list:
     for p in data.get("pages", []):
         st.append(f"INSERT INTO pages (book_id, printed_page, pdf_index, chapter, text) VALUES ({q(bid)}, {q(p['printed_page'])}, {q(p['pdf_index'])}, {q(p.get('chapter'))}, {q(p['text'])});")
         for t in make_passages(p["text"]):
-            st.append(f"INSERT INTO passages (book_id, printed_page, chapter, text) VALUES ({q(bid)}, {q(p['printed_page'])}, {q(p.get('chapter'))}, {q(t)});")
+            src = passage_source(p.get("source", "text"), t)
+            st.append(f"INSERT INTO passages (book_id, printed_page, chapter, text, source) VALUES ({q(bid)}, {q(p['printed_page'])}, {q(p.get('chapter'))}, {q(t)}, {q(src)});")
+    # The book's own model answers (answer key), one passage per exercise part, filed under the exercise's page.
+    for x in data.get("extra_passages", []):
+        st.append(f"INSERT INTO passages (book_id, printed_page, chapter, text, source) VALUES ({q(bid)}, {q(x['printed_page'])}, {q(x.get('chapter'))}, {q(x['text'])}, {q(x.get('source', 'answers'))});")
     st.append(f"INSERT INTO passages_fts (text, book_id, passage_id) SELECT text, book_id, id FROM passages WHERE book_id = {q(bid)};")
     for x in data.get("questions", []):
         st.append(f"INSERT OR IGNORE INTO questions (book_id, printed_page, number, chapter, text) VALUES ({q(bid)}, {q(x['printed_page'])}, {q(x['number'])}, {q(x.get('chapter'))}, {q(x['text'])});")

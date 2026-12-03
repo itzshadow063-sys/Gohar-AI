@@ -81,3 +81,9 @@ No pictures, no generated documents, no teacher mode. Removed from app, server, 
 - Pages is now "part of Workers" and asset uploads use a session JWT that the proxy overwrites (401). So the web app is a Worker with the files packed in as Data modules (web/, scripts/web-worker.mjs; ~0.9 MB gzip of 3 MB). deploy.sh does it.
 - Bug found live and fixed: <style id="gohar-loader"> shared the loader's id, so hideWebLoader removed the style first and the loader stayed ~4 s. Renamed to gohar-loader-css; e2e now requires the loader gone within 2 s of the class screen.
 - Live check: health/catalog/app-version 200; /, /download, /privacy, /chat, manifest 200; loader gone 15 ms after the class screen; no page errors.
+
+## 3 Dec 2026: model answers and teacher notes first
+- Owner: books include model answers and teacher resources; check them first. Books: 33 PDFs in Drive folder "Elevated Books" (owner gohar.publishers1). Drive connector downloads only files < 10 MB (just MathQuest 5), so the rest must come from the owner's PC.
+- Book script: answerkey.py marks the "Answers" section (source 'answers'), parses "Exercise 1.1 / A. / (1)" and joins each part with its questions from the exercise page into one passage filed under that page; passages with Teaching Focus / Teacher's Corner etc. get source 'teacher'. MathQuest 5: 33 exercises, 135 answer parts, 36 teacher passages.
+- API: migration 0005 (passages.source). Search boosts answers +0.08, teacher +0.03 and orders answers > teacher > text; prompt labels [p. N, MODEL ANSWER] / [p. N, TEACHER NOTE] with a rule to give the model answer first, unchanged. "page 6 question 3" puts the answer part holding "(3)" first, and answers even when the question list missed it. New "exercise 1.1 A 3" reference.
+- Tests: API 194, pipeline 19. Checked locally with real MathQuest 5 (c5-math).

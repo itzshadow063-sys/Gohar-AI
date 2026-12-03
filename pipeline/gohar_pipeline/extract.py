@@ -5,6 +5,7 @@ from typing import Callable, Optional
 
 import pymupdf
 
+from .answerkey import mark_book
 from .chapters import chapter_for_page, finalize, from_toc, heading_on_page
 from .pages import assign_printed_numbers, edge_lines, number_candidates, repeated_lines
 from .questions import find_questions
@@ -127,7 +128,7 @@ def extract_book(pdf_path: str, meta: dict, ocr: str = "auto", dpi: int = 300, l
 
     questions = find_questions(q_input)
     stats = script_stats(" ".join(p["text"] for p in pages))
-    return {
+    return mark_book({
         "book": meta,
         "chapters": chapters,
         "pages": pages,
@@ -143,7 +144,7 @@ def extract_book(pdf_path: str, meta: dict, ocr: str = "auto", dpi: int = 300, l
             "garbled_ratio": round(stats["garbled_ratio"], 3),
         },
         "warnings": warnings,
-    }
+    })
 
 
 def inspect_pdf(pdf_path: str, language: str, sample_pages: int = 4) -> dict:

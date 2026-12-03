@@ -1,11 +1,11 @@
 import { CapReached, embedOne, streamAnswer, type RunCtx } from '../ai/runner';
 import type { Book, HistoryItem, Lang } from '../env';
 import { findExercise, findSaved, recordHit, saveChatAnswer, saveExerciseAnswer, type MemoryKey } from '../db/memory';
-import { pagePassages, searchBook, type Passage } from '../db/search';
+import { exercisePassages, pagePassages, searchBook, sourceFirst, type Passage } from '../db/search';
 import { logStep, type Step } from '../db/stats';
 import { isFollowUp, wantsDetail } from '../text/followup';
 import { detectLang } from '../text/normalize';
-import { lastPageInHistory, parsePageRef, type PageRef } from '../text/pageq';
+import { lastPageInHistory, parseExerciseRef, parsePageRef, type PageRef } from '../text/pageq';
 import { isJailbreak, unsafeKind } from '../text/safety';
 import { fillTemplate, matchSmallTalk } from '../text/smalltalk';
 import { buildMessages, cleanAnswer, looksNotInBook, maxTokensFor, NOT_IN_BOOK, systemPrompt } from './prompts';
@@ -247,6 +247,18 @@ async function pageReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, r
       .bind(book.id, page, q)
       .first<{ text: string; chapter: number | null }>();
     if (!question) {
+      // Not in the question list, but the book's answer key has an answer for "(q)" on this page.
+      const keyed = (await pagePassages(db, book.id, page, q)).filter((p) => p.source === 'answers' && new RegExp(`\\(\\s*${q.match(/^\d+/)?.[0] ?? q}\\s*\\)`).test(p.text));
+      if (keyed.length) {
+        const own = (await pagePassages(db, book.id, page)).filter((p) => p.source !== 'answers');
+        return modelReply(rc, book, lang, input, {
+          passages: [...keyed.slice(0, 2), ...own].slice(0, 3),
+          save: null,
+          extra: `The student asks about question ${q} on page ${page}. Give the book's MODEL ANSWER for question (${q.match(/^\d+/)?.[0] ?? q}) first. If the page has more than one part (A, B, C ...) with a question ${q}, give the answer for each part, labelled with its part letter.`,
+          header: `${R.exerciseHeader(page, q, lang)}`,
+          step: 'model',
+        });
+      }
       if (!pageRow) {
         await logStep(db, 'page_question');
         return { source: 'clarify', lang, text: R.pageNotInBook(page, lang) };
@@ -270,10 +282,12 @@ async function pageReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, r
       };
     }
     // A real book question without a saved answer yet: write it once, save it for everyone.
-    const pagePs = await pagePassages(db, book.id, page);
+    // The book's own model answer for this question (answer key) comes first, then the page text.
+    const pagePs = await pagePassages(db, book.id, page, q);
     const vec = await embedOne(rc, question.text);
     const found = await searchBook(db, book.id, question.text, vec, 3);
-    const passages = dedupe([...pagePs.slice(0, 1), ...found.passages]).slice(0, 3);
+    const keyed = pagePs.filter((p) => p.source === 'answers').slice(0, 1);
+    const passages = sourceFirst(dedupe([...keyed, ...pagePs.filter((p) => p.source !== 'answers').slice(0, 1), ...found.passages])).slice(0, 3);
     return modelReply(rc, book, lang, { ...input, message: `${question.text}` }, {
       passages,
       save: { kind: 'exercise', page, qno: q, question: question.text, vec },
@@ -336,6 +350,22 @@ export async function answerMessage(rc: RunCtx, book: Book, input: ChatInput): P
     if (reply) {
       await logStep(db, 'smalltalk');
       return { source: 'smalltalk', lang, text: fillTemplate(reply, { book: lang === 'ur' ? book.labelUr : book.labelEn }) };
+    }
+  }
+
+  // b. "exercise 1.1 A 3": the book's answer key for that exercise part.
+  const ex = parseExerciseRef(message);
+  if (ex) {
+    const keyed = await exercisePassages(db, book.id, ex.exercise, ex.part);
+    if (keyed.length) {
+      const own = await pagePassages(db, book.id, keyed[0]!.page);
+      const item = ex.item ? ` question (${ex.item})` : '';
+      return modelReply(rc, book, lang, input, {
+        passages: [...keyed.slice(0, 2), ...own.filter((p) => p.source !== 'answers')].slice(0, 3),
+        save: null,
+        extra: `The student asks about Exercise ${ex.exercise}${ex.part ? ` part ${ex.part}` : ''}${item}. Give the book's MODEL ANSWER${item ? ` for${item}` : 's'} first, then explain briefly.`,
+        step: 'model',
+      });
     }
   }
 

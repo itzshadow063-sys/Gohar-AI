@@ -188,3 +188,44 @@ def test_extract_whole_pdf(tmp_path):
     assert [(x["printed_page"], x["number"], x["chapter"]) for x in data["questions"]] == [(3, "1", 1), (3, "2", 1), (5, "1", 2)]
     assert data["questions"][1]["text"] == "Name the three things a plant needs to make food."
     assert all("Science 5 (Demo)" not in p["text"] for p in data["pages"])  # running header removed
+
+
+# ---------- model answers and teacher notes ----------
+from gohar_pipeline.answerkey import mark_book, parse_answer_key, passage_source  # noqa: E402
+from gohar_pipeline.sqlout import book_sql  # noqa: E402
+
+
+def _answer_book():
+    pages = [{"printed_page": n, "pdf_index": n, "chapter": 1, "text": f"Lesson text page {n}."} for n in range(1, 9)]
+    pages[1]["text"] = "Teaching Focus\nTeach place value step by step."
+    pages[2]["text"] = "EXERCISE 1.1\nA Write the following numbers in words.\n(1)\n3,245,816\n(2)\n5,708,024\nB Write in numerals.\n(1) Four million"
+    pages[6]["text"] = "Answers\nExercise 1.1\nA.\n(1)\nThree million two hundred forty-five\nthousand eight hundred sixteen\n(2)\nFive million seven hundred eight thousand twenty-four\nB.\n(1)\n4,000,000"
+    pages[7]["text"] = "Answers\nExercise 1.2\nA.\n(1) 508,575\n(2) 766,210\n(3) 404,450"
+    return {"book": {"id": "t-math", "class_id": "5", "subject_id": "math", "title_en": "Math 5", "title_ur": "", "language": "en"}, "pages": pages}
+
+
+def test_answer_key_is_parsed():
+    key = parse_answer_key([{"printed_page": 9, "text": "Answers\nExercise 1.1\nA.\n(1) 7\n(2) 9\nB.\n(1) yes"}])
+    assert key == {"1.1": {"A": "(1) 7 (2) 9", "B": "(1) yes"}}
+
+
+def test_mark_book_finds_model_answers_and_teacher_notes():
+    d = mark_book(_answer_book())
+    assert [p["source"] for p in d["pages"][-2:]] == ["answers", "answers"]
+    assert d["pages"][0]["source"] == "text"
+    parts = {x["ref"]: x for x in d["extra_passages"]}
+    a = parts["Exercise 1.1 part A"]
+    assert a["printed_page"] == 3  # filed under the exercise's own page
+    assert "Write the following numbers in words" in a["text"] and "Three million two hundred forty-five thousand" in a["text"]
+    assert a["text"].startswith("MODEL ANSWERS")
+    assert "Exercise 1.1 part B" in parts
+    assert parts["Exercise 1.2 part A"]["printed_page"] == 8  # exercise page unknown: the answer page
+    assert d["stats"]["exercises_with_answers"] == 2
+    assert passage_source("text", "Teaching Focus Teach place value") == "teacher"
+    assert passage_source("text", "Plants make food.") == "text"
+
+
+def test_sql_writes_sources():
+    sql = "\n".join(book_sql(mark_book(_answer_book())))
+    assert "'teacher');" in sql and "'answers');" in sql
+    assert "MODEL ANSWERS from the book''s answer key. Exercise 1.1 part A (page 3)." in sql

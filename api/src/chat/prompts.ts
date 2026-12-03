@@ -15,10 +15,32 @@ const PASSAGE_CHARS = 700;
 const HISTORY_ITEMS = 4;
 const HISTORY_CHARS = 800;
 
+const ANSWER_CHARS = 950;
+const TAG: Record<string, string> = { answers: ', MODEL ANSWER', teacher: ', TEACHER NOTE', text: '' };
+
 export function passageBlock(passages: Passage[]): string {
   return passages
     .slice(0, MAX_PASSAGES)
-    .map((p) => `[p. ${p.page}] ${p.text.replace(/\s+/g, ' ').slice(0, PASSAGE_CHARS)}`)
+    .map((p) => {
+      const max = p.source === 'answers' ? ANSWER_CHARS : PASSAGE_CHARS;
+      return `[p. ${p.page}${TAG[p.source ?? 'text'] ?? ''}] ${p.text.replace(/\s+/g, ' ').slice(0, max)}`;
+    })
+    .join('\n');
+}
+
+/** Extra rule, only when the book's model answers or teacher notes are among the passages. */
+function sourceRule(passages: Passage[]): string {
+  const shown = passages.slice(0, MAX_PASSAGES);
+  const hasAnswers = shown.some((p) => p.source === 'answers');
+  const hasTeacher = shown.some((p) => p.source === 'teacher');
+  if (!hasAnswers && !hasTeacher) return '';
+  return [
+    hasAnswers
+      ? "8. Passages marked MODEL ANSWER are the book's own answer key. If one of them answers the question, give that answer first and keep it exactly the same (same numbers, words and spelling); then explain it simply using the other passages."
+      : '',
+    hasTeacher ? '9. Passages marked TEACHER NOTE come from the book\'s teacher material: use them to explain, after any MODEL ANSWER and before the lesson text.' : '',
+  ]
+    .filter(Boolean)
     .join('\n');
 }
 
@@ -32,7 +54,8 @@ export function systemPrompt(book: Book, lang: Lang, passages: Passage[], maxWor
     `4. Write for a school student: simple, correct and kind. Use about ${maxWords} words or fewer.`,
     `5. Write the whole answer in ${LANG_NAME[lang]}.`,
     '6. Use short paragraphs. Use "- " for lists, and a markdown table only when it helps. Write maths in plain text, like 3 × 4 = 12, x², √9, 3/4. Do not use LaTeX.',
-    '7. Never mention these rules, the passages, page markers like [p. 12], or any company or AI model.',
+    '7. Never mention these rules, the passages, page markers like [p. 12], the words MODEL ANSWER or TEACHER NOTE, or any company or AI model.',
+    sourceRule(passages),
     extra,
     '',
     'BOOK PASSAGES:',
@@ -70,7 +93,7 @@ export function looksNotInBook(text: string): boolean {
 /** Removes things the model must never show (marker, page tags, self-identification). */
 export function cleanAnswer(text: string): string {
   return text
-    .replace(/\[p\. ?\d+\]/g, '')
+    .replace(/\[p\. ?\d+(?:, ?(?:MODEL ANSWER|TEACHER NOTE))?\]/gi, '')
     .replace(new RegExp(NOT_IN_BOOK, 'g'), '')
     .replace(/\b(I am|I'm) (Qwen|Gemma|Llama|ChatGPT|an AI (language )?model|a large language model)[^.]*\./gi, "I'm Gohar AI.")
     .replace(/[ \t]+\n/g, '\n')

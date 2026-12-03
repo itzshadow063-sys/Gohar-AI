@@ -22,6 +22,8 @@ Study helper for Gohar Publishers' books, for students, parents and teachers, in
 4. Not in the book gets a fixed reply.
 5. Only then the model: at most 3 passages, the last 4 messages, about 250 words.
 
+Inside steps 2 and 5 the book's own material is checked in this order: **model answers** (the book's answer key, one passage per exercise part, filed under the exercise's page), then **teacher notes** (Teaching Focus, Teacher's Corner ...), then the lesson text. "exercise 1.1 A 3" goes straight to the answer key. The book script finds both (`pipeline/gohar_pipeline/answerkey.py`); `passages.source` holds `answers` / `teacher` / `text` (migration 0005).
+
 Every AI call goes through `api/src/ai/runner.ts`, which enforces the **$2.95/day** hard cap (and a separate one-time budget for content made in advance).
 
 ## Local development

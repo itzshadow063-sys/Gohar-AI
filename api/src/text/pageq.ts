@@ -83,3 +83,29 @@ export function lastPageInHistory(history: { text: string }[]): number | undefin
   }
   return undefined;
 }
+
+export interface ExerciseRef {
+  /** '1.1' */
+  exercise: string;
+  /** 'A'..'H' */
+  part?: string;
+  /** '3' */
+  item?: string;
+}
+
+const EXERCISE_REF_RE = new RegExp(
+  `${B}(?:exercise|exercises|exer|ex|mashq|mashk|مشق)\\s*(?:no\\.?|number|#)?\\s*(\\d{1,2}\\.\\d{1,2})` +
+    `(?:\\s*(?:part|section|hissa|حصہ)?\\s*\\(?([a-h])\\)?${NOT_LETTER_AFTER})?` +
+    `(?:\\s*(?:questions?|ques|q|sawal|سوال|part)?\\s*(?:no\\.?|number|#)?\\s*\\(?(\\d{1,2})\\)?)?`,
+  'u',
+);
+
+/** "exercise 1.1 A 3", "ex 2.3 part b q 4", "مشق 1.2" -> the exercise, part and question. */
+export function parseExerciseRef(message: string): ExerciseRef | null {
+  const m = EXERCISE_REF_RE.exec(normalizeLight(message));
+  if (!m) return null;
+  const ref: ExerciseRef = { exercise: m[1]! };
+  if (m[2]) ref.part = m[2].toUpperCase();
+  if (m[3]) ref.item = String(parseInt(m[3], 10));
+  return ref;
+}

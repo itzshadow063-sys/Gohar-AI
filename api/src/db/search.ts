@@ -8,12 +8,36 @@ import { closest, cosine, fingerprintWords, readFingerprint, unpack } from '../v
  * except the 3 winning passages.
  */
 
+export type PassageSource = 'answers' | 'teacher' | 'text';
+
 export interface Passage {
   id: number;
   page: number;
   chapter: number | null;
   text: string;
   score: number;
+  /** 'answers' = the book's answer key, 'teacher' = teacher material, 'text' = lesson text. */
+  source?: PassageSource;
+}
+
+/**
+ * The book's own model answers are checked first, then teacher material, then the lesson text.
+ * A passage only gets the boost when it already matches the question; the boost decides the
+ * order between passages that match about as well.
+ */
+export const SOURCE_BOOST: Record<PassageSource, number> = { answers: 0.08, teacher: 0.03, text: 0 };
+const SOURCE_RANK: Record<PassageSource, number> = { answers: 0, teacher: 1, text: 2 };
+
+function asSource(s: unknown): PassageSource {
+  return s === 'answers' || s === 'teacher' ? s : 'text';
+}
+
+/** Model answers first, then teacher material, then lesson text (stable within each group). */
+export function sourceFirst<T extends { source?: PassageSource }>(ps: T[]): T[] {
+  return ps
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => SOURCE_RANK[a.p.source ?? 'text'] - SOURCE_RANK[b.p.source ?? 'text'] || a.i - b.i)
+    .map((x) => x.p);
 }
 
 /** One book's passage fingerprints, kept in memory for 10 minutes. */
@@ -115,27 +139,61 @@ export async function searchBook(
     scores.set(id, base + (useVec ? LEXICAL_BOOST : 0));
   });
 
-  const top = [...scores.entries()].sort((a, b) => b[1] - a[1]).slice(0, k);
-  if (!top.length) return { passages: [], best: 0 };
-  const ids = top.map(([id]) => id);
+  // Read a few more than k, then let the book's model answers and teacher notes move up.
+  const pre = [...scores.entries()].sort((a, b) => b[1] - a[1]).slice(0, k + 5);
+  if (!pre.length) return { passages: [], best: 0 };
+  const ids = pre.map(([id]) => id);
   const { results } = await db
-    .prepare(`SELECT id, printed_page, chapter, text FROM passages WHERE id IN (${ids.map(() => '?').join(',')})`)
+    .prepare(`SELECT id, printed_page, chapter, text, source FROM passages WHERE id IN (${ids.map(() => '?').join(',')})`)
     .bind(...ids)
-    .all<{ id: number; printed_page: number; chapter: number | null; text: string }>();
+    .all<{ id: number; printed_page: number; chapter: number | null; text: string; source: string | null }>();
   const byId = new Map(results.map((r) => [r.id, r]));
-  const passages: Passage[] = [];
-  for (const [id, score] of top) {
+  const ranked: Passage[] = [];
+  for (const [id, score] of pre) {
     const r = byId.get(id);
-    if (r) passages.push({ id, page: r.printed_page, chapter: r.chapter, text: r.text, score });
+    if (!r) continue;
+    const source = asSource(r.source);
+    ranked.push({ id, page: r.printed_page, chapter: r.chapter, text: r.text, source, score: score + SOURCE_BOOST[source] });
   }
-  return { passages, best: top[0]![1] };
+  ranked.sort((a, b) => b.score - a.score);
+  const passages = sourceFirst(ranked.slice(0, k));
+  return { passages, best: ranked.length ? Math.max(...ranked.map((p) => p.score)) : 0 };
 }
 
-/** Passages of one printed page (used for "explain page 63"). */
-export async function pagePassages(db: D1Database, bookId: string, page: number): Promise<Passage[]> {
+/**
+ * Passages of one printed page (used for "explain page 63" and "page 63 question 2").
+ * The book's model answers for exercises on that page come first; when a question number is
+ * given, the answer part that holds "(2)" comes before the others.
+ */
+export async function pagePassages(db: D1Database, bookId: string, page: number, question?: string, limit = 3): Promise<Passage[]> {
   const { results } = await db
-    .prepare('SELECT id, printed_page, chapter, text FROM passages WHERE book_id = ? AND printed_page = ? ORDER BY id LIMIT 3')
+    .prepare(
+      "SELECT id, printed_page, chapter, text, source FROM passages WHERE book_id = ? AND printed_page = ? " +
+        "ORDER BY CASE source WHEN 'answers' THEN 0 WHEN 'teacher' THEN 1 ELSE 2 END, id LIMIT 12",
+    )
     .bind(bookId, page)
-    .all<{ id: number; printed_page: number; chapter: number | null; text: string }>();
-  return results.map((r) => ({ id: r.id, page: r.printed_page, chapter: r.chapter, text: r.text, score: 1 }));
+    .all<{ id: number; printed_page: number; chapter: number | null; text: string; source: string | null }>();
+  let ps: Passage[] = results.map((r) => ({ id: r.id, page: r.printed_page, chapter: r.chapter, text: r.text, score: 1, source: asSource(r.source) }));
+  const num = question?.match(/^\d+/)?.[0];
+  if (num) {
+    const has = (p: Passage) => p.source === 'answers' && new RegExp(`\\(\\s*${num}\\s*\\)`).test(p.text);
+    ps = [...ps.filter(has), ...ps.filter((p) => !has(p))];
+  }
+  // Keep at least one passage of the page's own text when there is one.
+  const rest = ps.filter((p) => p.source !== 'answers');
+  const answers = ps.filter((p) => p.source === 'answers').slice(0, rest.length ? Math.max(1, limit - 1) : limit);
+  return sourceFirst([...answers, ...rest].slice(0, limit));
+}
+
+/** The book's model-answer passages for one exercise (and part), e.g. Exercise 1.1 part A. */
+export async function exercisePassages(db: D1Database, bookId: string, exercise: string, part?: string): Promise<Passage[]> {
+  const label = `Exercise ${exercise}${part ? ` part ${part}` : ''}`;
+  const { results } = await db
+    .prepare(
+      "SELECT id, printed_page, chapter, text, source FROM passages WHERE book_id = ? AND source = 'answers' " +
+        "AND (text LIKE ? OR text LIKE ?) ORDER BY id LIMIT 6",
+    )
+    .bind(bookId, `%${label} (%`, `%${label} part %`)
+    .all<{ id: number; printed_page: number; chapter: number | null; text: string; source: string | null }>();
+  return results.map((r) => ({ id: r.id, page: r.printed_page, chapter: r.chapter, text: r.text, score: 1, source: 'answers' as const }));
 }
