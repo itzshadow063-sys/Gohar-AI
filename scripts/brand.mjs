@@ -122,7 +122,8 @@ export function webIndexHtml() {
       #gohar-loader .dots i { width: 8px; height: 8px; border-radius: 4px; background: ${BRAND.goldText}; opacity: 0.35; animation: gohar-dot 1.2s infinite ease-in-out; }
       #gohar-loader .dots i:nth-child(2) { animation-delay: 0.2s; }
       #gohar-loader .dots i:nth-child(3) { animation-delay: 0.4s; }
-      #gohar-loader .by { position: absolute; left: 0; right: 0; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); text-align: center; font-size: 13px; letter-spacing: 0.4px; color: rgba(255, 255, 255, 0.62); }
+      #gohar-loader .by { position: absolute; left: 0; right: 0; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); text-align: center; font-size: 13px; line-height: 18px; letter-spacing: 0.4px; color: rgba(255, 255, 255, 0.62); }
+      #gohar-loader .by small { display: block; margin-top: 2px; font-size: 11px; line-height: 15px; letter-spacing: 0.3px; color: rgba(255, 255, 255, 0.5); }
       @keyframes gohar-dot { 0%, 80%, 100% { opacity: 0.35; transform: scale(0.85); } 40% { opacity: 1; transform: scale(1); } }
       @media (prefers-reduced-motion: reduce) { #gohar-loader .dots i { animation: none; opacity: 0.7; } }
     </style>
@@ -134,7 +135,7 @@ export function webIndexHtml() {
     <!--loader--><div id="gohar-loader" role="progressbar" aria-label="Loading Gohar AI">
       ${mark}
       <div class="words"><div class="name">Gohar <b>AI</b></div><div class="dots"><i></i><i></i><i></i></div></div>
-      <div class="by">Gohar Publishers</div>
+      <div class="by">Gohar Publishers<small>Made by sonoke.org</small></div>
     </div><!--/loader-->
   </body>
 </html>

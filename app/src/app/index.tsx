@@ -80,7 +80,12 @@ export default function Splash() {
         </Animated.View>
         <Dots still={still} />
       </View>
-      <AppText style={[s.by, { bottom: 28 + insets.bottom }]}>{t.publisher}</AppText>
+      <View style={[s.bottom, { bottom: 24 + insets.bottom }]} pointerEvents="none">
+        <AppText style={s.by}>{t.publisher}</AppText>
+        <AppText urdu={false} style={s.made}>
+          {t.madeBy}
+        </AppText>
+      </View>
     </View>
   );
 }
@@ -134,5 +139,7 @@ const s = StyleSheet.create({
   tag: { color: brand.onGreenSoft, fontSize: 15, lineHeight: 22, marginTop: 4, textAlign: 'center' },
   dots: { flexDirection: 'row', gap: 8, justifyContent: 'center', marginTop: 24 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: brand.gold },
-  by: { position: 'absolute', left: 0, right: 0, textAlign: 'center', fontSize: 13, lineHeight: 18, letterSpacing: 0.4, color: brand.onGreenFaint },
+  bottom: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: 2 },
+  by: { textAlign: 'center', fontSize: 13, lineHeight: 18, letterSpacing: 0.4, color: brand.onGreenFaint },
+  made: { textAlign: 'center', fontSize: 11, lineHeight: 15, letterSpacing: 0.3, color: 'rgba(255, 255, 255, 0.5)' },
 });
