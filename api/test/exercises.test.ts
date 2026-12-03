@@ -81,3 +81,24 @@ describe('models and question numbers', () => {
     expect(storedNumber('12', ['b1', 'b12'])).toBe('b12');
   });
 });
+
+describe('parts saved as separate numbers', () => {
+  it('"question 1 b" finds the question marked (ب)', async () => {
+    const { answerMessage } = await import('../src/chat/pipeline');
+    const { getAi } = await import('../src/ai/runner');
+    const { clearConfigCache, loadConfig } = await import('../src/config');
+    const { getBook } = await import('../src/db/books');
+    await env.DB.batch([
+      env.DB.prepare("INSERT OR REPLACE INTO questions (book_id, printed_page, number, chapter, text) VALUES ('demo-c5-urdu', 10, '1', 1, 'پاکستان کب آزاد ہوا؟ (الف)')"),
+      env.DB.prepare("INSERT OR REPLACE INTO questions (book_id, printed_page, number, chapter, text) VALUES ('demo-c5-urdu', 10, '2', 1, 'پاکستان کا دارالحکومت کون سا شہر ہے؟ (ب)')"),
+    ]);
+    clearConfigCache();
+    const rc = { env, db: env.DB, ai: getAi(env), cfg: await loadConfig(env.DB), waitUntil: () => undefined };
+    const book = (await getBook(env.DB, 'demo-c5-urdu'))!;
+    const reply = await answerMessage(rc, book, { message: 'صفحہ 10 سوال 1 ب', history: [], uiLang: 'ur' });
+    let text = reply.text ?? '';
+    if ('stream' in reply && reply.stream) for await (const t of reply.stream) text += t;
+    expect(text).toContain('صفحہ 10');
+    expect(text).toMatch(/سوال\s*2/); // answered question 2, the one marked (ب)
+  });
+});

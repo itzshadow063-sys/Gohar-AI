@@ -196,6 +196,16 @@ async function modelReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, 
 
 // ---------- step b: page and question ----------
 
+const PART_MARKERS: Record<string, string[]> = { a: ['(a)', '(الف)'], b: ['(b)', '(ب)'], c: ['(c)', '(ج)'], d: ['(d)', '(د)'], e: ['(e)', '(ہ)', '(ه)'], f: ['(f)', '(و)'] };
+
+/** The page's one question whose text is marked with that part letter, e.g. "... (ب)". */
+async function partByMarker(db: D1Database, bookId: string, page: number, letter: string): Promise<string | null> {
+  const marks = PART_MARKERS[letter] ?? [];
+  const { results } = await db.prepare('SELECT number, text FROM questions WHERE book_id = ? AND printed_page = ?').bind(bookId, page).all<{ number: string; text: string }>();
+  const hits = results.filter((r) => marks.some((m) => r.text.includes(m)));
+  return hits.length === 1 ? hits[0]!.number : null;
+}
+
 /** The number as stored: the same, or B2 when only the page's second exercise has a question 2. */
 export function storedNumber(asked: string, onPage: string[]): string {
   if (onPage.includes(asked)) return asked;
@@ -237,8 +247,13 @@ async function pageReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, r
         .all<{ number: string }>()
     ).results.map((r) => r.number);
 
-  // "question 2" when the page's exercises restart at 1 and this one is stored as B2.
-  const q = asked && /^\d+$/.test(asked) ? await storedNumber(asked, await onPage()) : asked;
+  // "question 2" when the page's exercises restart at 1 and this one is stored as B2;
+  // "question 1b" / "1 ب" when the parts were stored as separate numbers marked (b) / (ب).
+  let q = asked && /^\d+$/.test(asked) ? storedNumber(asked, await onPage()) : asked;
+  if (q && /^\d+[a-f]$/.test(q) && !(await onPage()).includes(q)) {
+    const marked = await partByMarker(db, book.id, page, q.slice(-1));
+    if (marked) q = marked;
+  }
   if (q) {
     const saved = await findExercise(db, book.id, book.textVersion, page, q, exerciseLangs(book, lang));
     if (saved) {
