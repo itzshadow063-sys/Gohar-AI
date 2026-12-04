@@ -130,3 +130,12 @@ describe('vectors', () => {
     expect(Math.abs(exact - approx)).toBeLessThan(0.01);
   });
 });
+
+import { chatExtras } from '../src/ai/workers';
+describe('chatExtras', () => {
+  it('turns thinking off for models that think first', () => {
+    expect(chatExtras('@cf/google/gemma-4-26b-a4b-it')).toEqual({ chat_template_kwargs: { enable_thinking: false } });
+    expect(chatExtras('@cf/zai-org/glm-4.7-flash')).toEqual({ chat_template_kwargs: { enable_thinking: false } });
+    expect(chatExtras('@cf/openai/gpt-oss-20b')).toEqual({});
+  });
+});

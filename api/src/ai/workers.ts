@@ -3,6 +3,14 @@ import { CapReached, isOutOfAiCredit, type AiClient, type ChatMsg, type ChatStre
 
 type RawAi = { run(model: string, inputs: unknown, options?: unknown): Promise<unknown> };
 
+/**
+ * Models that write a hidden "thinking" part first. Turned off: it costs money and time, and
+ * with a short token limit it can use up every token, leaving an empty answer.
+ */
+export function chatExtras(model: string): Record<string, unknown> {
+  return /gemma-4|glm-4|qwen3/.test(model) ? { chat_template_kwargs: { enable_thinking: false } } : {};
+}
+
 function readUsage(u: unknown): Usage | null {
   const x = u as { prompt_tokens?: number; completion_tokens?: number } | undefined;
   if (!x || (!x.prompt_tokens && !x.completion_tokens)) return null;
@@ -39,12 +47,12 @@ export class WorkersAiClient implements AiClient {
   }
 
   async chatStream(model: string, messages: ChatMsg[], maxTokens: number): Promise<ChatStream> {
-    const body = (await this.run(model, { messages, max_tokens: maxTokens, stream: true, temperature: 0.3 })) as ReadableStream<Uint8Array>;
+    const body = (await this.run(model, { messages, max_tokens: maxTokens, stream: true, temperature: 0.3, ...chatExtras(model) })) as ReadableStream<Uint8Array>;
     return sseToChunks(body);
   }
 
   async chat(model: string, messages: ChatMsg[], maxTokens: number): Promise<{ text: string; usage: Usage | null }> {
-    const out = (await this.run(model, { messages, max_tokens: maxTokens, temperature: 0.3 })) as {
+    const out = (await this.run(model, { messages, max_tokens: maxTokens, temperature: 0.3, ...chatExtras(model) })) as {
       response?: string | object;
       choices?: { message?: { content?: string } }[];
       usage?: unknown;

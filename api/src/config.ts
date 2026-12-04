@@ -33,8 +33,8 @@ export interface Config {
 }
 
 export const DEFAULT_CONFIG: Config = {
-  chat_model: '@cf/qwen/qwen3-30b-a3b-fp8',
-  backup_model: '@cf/google/gemma-4-26b-a4b-it',
+  chat_model: '@cf/google/gemma-4-26b-a4b-it',
+  backup_model: '@cf/zai-org/glm-4.7-flash',
   embed_model: '@cf/baai/bge-m3',
   speech_model: '@cf/openai/whisper-large-v3-turbo',
   ai_gateway_id: '',
@@ -52,6 +52,7 @@ export const DEFAULT_CONFIG: Config = {
   prices: {
     '@cf/qwen/qwen3-30b-a3b-fp8': { in: 0.051, out: 0.335 },
     '@cf/google/gemma-4-26b-a4b-it': { in: 0.1, out: 0.3 },
+    '@cf/zai-org/glm-4.7-flash': { in: 0.0605, out: 0.4 },
     '@cf/baai/bge-m3': { in: 0.012, out: 0 },
     // speech: USD per audio minute (check against Cloudflare's price page)
     '@cf/openai/whisper-large-v3-turbo': { in: 0.00051, out: 0 },
