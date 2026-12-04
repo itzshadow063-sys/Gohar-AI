@@ -111,10 +111,15 @@ describe('answers that do not answer', () => {
     expect(looksUnanswered('اس سوال کا جواب کتاب میں موجود نہیں ہے۔')).toBe(true);
     expect(looksUnanswered('The wedding was taking place in Lahore.')).toBe(false);
     expect(looksUnanswered('قربِ الہٰی سے مراد اللہ تعالیٰ کے قریب ہونا ہے۔')).toBe(false);
+    expect(looksUnanswered('Based on the book, here is the answer:\n\nNOT_IN_BOOK')).toBe(true);
+    expect(looksUnanswered('آپ کا سوال کتاب کے فراہم کردہ حصوں میں موجود نہیں ہے۔ اس لیے میں اس کا جواب نہیں دے سکتا۔')).toBe(true);
+    expect(looksUnanswered('اس جملے میں فعل موجود نہیں ہے۔')).toBe(false); // a grammar answer, not a refusal
     expect(dropFillerOpening('Based on the book, here is the answer to your question:\n\nThe keyboard helps us type.')).toBe('The keyboard helps us type.');
     expect(dropFillerOpening('Based on the exercise in your book, here is the best sentence:\nI am hungry.')).toBe('I am hungry.');
     expect(dropFillerOpening('Based on the data provided in the table, here is the answer to your question:\n\nLessons.')).toBe('Lessons.');
     expect(dropFillerOpening('آپ کے سوال کا جواب درج ذیل ہے:\n\nیہ سبق سے دیکھ کر لکھیں۔')).toBe('یہ سبق سے دیکھ کر لکھیں۔');
+    expect(dropFillerOpening('آپ کا سوال علامہ اقبال کی نظم "دعا" کے بارے میں ہے۔ کتاب کے مطابق اشعار یہ ہیں۔')).toBe('کتاب کے مطابق اشعار یہ ہیں۔');
+    expect(dropFillerOpening('آپ کے سوال کا جواب کتاب کے مطابق نیچے دیا گیا ہے:\n\nا: آ، جا')).toBe('ا: آ، جا');
     expect(dropFillerOpening('Based on the table, the plant was 13 cm tall.')).toBe('Based on the table, the plant was 13 cm tall.'); // a real sentence stays
   });
 });

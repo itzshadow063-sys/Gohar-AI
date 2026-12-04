@@ -96,7 +96,8 @@ export function looksNotInBook(text: string): boolean {
  * Never saved for reuse (it would be shown to every student who asks the same question).
  */
 export function looksUnanswered(text: string): boolean {
-  if (looksNotInBook(text)) return true;
+  if (looksNotInBook(text) || text.includes(NOT_IN_BOOK)) return true;
+  if (/(جواب|ذکر|معلومات)[^۔\n]{0,30}(موجود|درج) نہیں|جواب نہیں دے (سکتا|سکتی|سکتے)|فراہم کردہ[^۔\n]{0,40}نہیں/.test(text)) return true;
   return /\b(book|text|passage|passages|lesson|page)s? (does not|doesn't|did not|do not|don't) (say|mention|give|tell|provide|contain|include|state|explain|show)|\bnot (given|mentioned|provided|stated|included|explained|shown) in (the|this|your) (book|text|passage|passages|lesson|page)|\b(cannot|can't|could not|couldn't) (find|answer|be answered)|کتاب میں (یہ |اس کا |اس بارے میں )?(ذکر |جواب |معلومات )?(نہیں|درج نہیں|موجود نہیں)|(ذکر|جواب|معلومات) (نہیں دیا|نہیں دی|موجود نہیں)/i.test(text);
 }
 
@@ -104,7 +105,8 @@ export function looksUnanswered(text: string): boolean {
 export function dropFillerOpening(text: string): string {
   return text
     .replace(/^\s*(based on [^:\n]{0,120}:|here is the answer[^:\n]{0,60}:)\s*/i, '')
-    .replace(/^\s*(آپ کے سوال کا جواب|آپ کا سوال)[^\n]{0,120}(درج ذیل ہے|یہ ہے)\s*[:۔]?\s*\n/, '')
+    .replace(/^\s*(آپ کے سوال کا جواب|آپ کا سوال)[^\n]{0,120}(درج ذیل ہے|درج ذیل ہیں|یہ ہے|نیچے دیا گیا ہے)\s*[:۔]?\s*\n/, '')
+    .replace(/^\s*آپ کا سوال [^۔\n]{0,150}(سے متعلق|کے بارے میں) ہے۔\s*/, '') // "Your question is about …."
     .trim();
 }
 
