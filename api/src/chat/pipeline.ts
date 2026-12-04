@@ -8,7 +8,7 @@ import { detectLang } from '../text/normalize';
 import { lastPageInHistory, parsePageRef, type PageRef } from '../text/pageq';
 import { isJailbreak, unsafeKind } from '../text/safety';
 import { fillTemplate, matchSmallTalk } from '../text/smalltalk';
-import { buildMessages, cleanAnswer, looksNotInBook, looksUnanswered, maxTokensFor, NOT_IN_BOOK, systemPrompt } from './prompts';
+import { buildMessages, cleanAnswer, dropFillerOpening, looksNotInBook, looksUnanswered, maxTokensFor, NOT_IN_BOOK, systemPrompt } from './prompts';
 import { R } from './replies';
 
 /**
@@ -135,7 +135,8 @@ async function modelReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, 
   const words = rc.cfg.max_answer_words;
   const detail = wantsDetail(input.message);
   const maxTokens = maxTokensFor(lang, words, detail);
-  const system = systemPrompt(book, lang, job.passages, detail ? Math.round(words * 2.4) : words, job.extra);
+  const exercise = job.save?.kind === 'exercise';
+  const system = systemPrompt(book, lang, job.passages, detail ? Math.round(words * 2.4) : words, job.extra, exercise);
   const messages = buildMessages(system, input.history, input.message, rc.cfg.chat_model);
 
   let res;
@@ -171,7 +172,7 @@ async function modelReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, 
       if (markerHit) return { source: 'not_in_book' };
       if (looksNotInBook(answerText)) return { source: 'not_in_book', replaceText: R.notInBook(book, lang) };
       // Shown to this student, but not kept for others: "the book does not say…" is not an answer.
-      if (answerText.length < 15 || looksUnanswered(answerText)) return {};
+      if (answerText.length < (exercise ? 1 : 15) || looksUnanswered(answerText)) return {};
       if (job.save?.kind === 'chat') {
         const id = await saveChatAnswer(rc.db, job.save.key, input.message, answerText, job.save.vec);
         return id ? { answerRef: id } : {};
@@ -183,7 +184,7 @@ async function modelReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, 
           page: job.save.page,
           qno: job.save.qno,
           question: job.save.question,
-          answer: answerText,
+          answer: dropFillerOpening(answerText),
           model: rc.cfg.chat_model,
           textVersion: book.textVersion,
           vec: job.save.vec,

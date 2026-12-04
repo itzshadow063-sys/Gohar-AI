@@ -112,5 +112,35 @@ describe('answers that do not answer', () => {
     expect(looksUnanswered('The wedding was taking place in Lahore.')).toBe(false);
     expect(looksUnanswered('قربِ الہٰی سے مراد اللہ تعالیٰ کے قریب ہونا ہے۔')).toBe(false);
     expect(dropFillerOpening('Based on the book, here is the answer to your question:\n\nThe keyboard helps us type.')).toBe('The keyboard helps us type.');
+    expect(dropFillerOpening('Based on the exercise in your book, here is the best sentence:\nI am hungry.')).toBe('I am hungry.');
+    expect(dropFillerOpening('Based on the data provided in the table, here is the answer to your question:\n\nLessons.')).toBe('Lessons.');
+    expect(dropFillerOpening('آپ کے سوال کا جواب درج ذیل ہے:\n\nیہ سبق سے دیکھ کر لکھیں۔')).toBe('یہ سبق سے دیکھ کر لکھیں۔');
+    expect(dropFillerOpening('Based on the table, the plant was 13 cm tall.')).toBe('Based on the table, the plant was 13 cm tall.'); // a real sentence stays
+  });
+});
+
+describe('book exercise questions are always answered', () => {
+  it('never tells the model to refuse a question printed in the book', async () => {
+    const { systemPrompt, NOT_IN_BOOK } = await import('../src/chat/prompts');
+    const { getBook } = await import('../src/db/books');
+    const book = (await getBook(env.DB, 'demo-c5-science'))!;
+    const chat = systemPrompt(book, 'en', [], 120);
+    const exercise = systemPrompt(book, 'en', [], 120, 'Answer book question 1 on page 63.', true);
+    expect(chat).toContain(NOT_IN_BOOK);
+    expect(exercise).not.toContain(NOT_IN_BOOK);
+    expect(exercise).toMatch(/always answer it/);
+    expect(exercise).toMatch(/Never write a Quran verse/); // religious text only from the book itself
+    expect(exercise).not.toMatch(/coding/); // the AI books' own coding exercises are allowed
+    expect(exercise).toContain('write True or False.');
+    expect(systemPrompt(book, 'ur', [], 120, '', true)).toContain('write درست or غلط.');
+  });
+
+  it('never fills in Islamiat from memory', async () => {
+    const { systemPrompt } = await import('../src/chat/prompts');
+    const { getBook } = await import('../src/db/books');
+    const book = (await getBook(env.DB, 'demo-c5-science'))!;
+    const islamiat = systemPrompt({ ...book, subjectId: 'islamiat' }, 'ur', [], 120, '', true);
+    expect(islamiat).toMatch(/answered only from this book/);
+    expect(islamiat).not.toMatch(/well-known facts/);
   });
 });

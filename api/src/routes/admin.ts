@@ -245,12 +245,13 @@ async function pregenerate(c: ReqCtx): Promise<Response> {
         const found = await searchBook(c.db, book.id, q.text, v, 3);
         const seen = new Set<number>();
         const passages = [...pagePs.slice(0, 1), ...found.passages].filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true))).slice(0, 3);
-        const sys = systemPrompt(book, lang, passages, c.cfg.max_answer_words, `Answer book question ${q.number} on page ${q.printed_page} fully, like a model answer for the exercise.`);
+        const sys = systemPrompt(book, lang, passages, c.cfg.max_answer_words, `Answer book question ${q.number} on page ${q.printed_page} fully, like a model answer for the exercise.`, true);
         const r = await completeAnswer(c, buildMessages(sys, [], q.text, c.cfg.chat_model), maxTokensFor(lang, c.cfg.max_answer_words, false));
         const answer = dropFillerOpening(r.text.trim());
         const id = await saveExerciseAnswer(c.db, { bookId: book.id, lang, page: q.printed_page, qno: q.number, question: q.text, answer, model: r.model, textVersion: book.textVersion, vec: v });
         // Not an answer ("the book does not say…"): kept out of use, and not retried by the next batch.
-        const unanswered = answer.length <= 10 || looksUnanswered(answer);
+        // Short is fine here: "True", "Safe" and "53 is prime." are whole answers to exercise questions.
+        const unanswered = !answer || looksUnanswered(answer);
         if (unanswered && id) await c.db.prepare("UPDATE answers SET status = 'unanswered' WHERE id = ?").bind(id).run();
         made.push({ page: q.printed_page, q: q.number, usd: r.costUsd, ...(unanswered ? { unanswered: true } : {}) });
       } catch (e) {
