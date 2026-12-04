@@ -1,7 +1,7 @@
 import { CapReached, completeAnswer, embedMany, embedOne } from '../ai/runner';
 import { isAdmin } from '../auth';
 import { EXERCISE_HINT, exerciseMessages, parseExercises } from '../chat/exercises';
-import { buildMessages, maxTokensFor, systemPrompt } from '../chat/prompts';
+import { buildMessages, dropFillerOpening, looksUnanswered, maxTokensFor, systemPrompt } from '../chat/prompts';
 import { clearSmallTalkCache } from '../chat/pipeline';
 import { clearConfigCache, GATEWAY_ID_RE, HARD_MAX_DAILY_USD } from '../config';
 import { clearBookCache, getBook } from '../db/books';
@@ -230,7 +230,7 @@ async function pregenerate(c: ReqCtx): Promise<Response> {
         `SELECT q.printed_page, q.number, q.text FROM questions q
          WHERE q.book_id = ?1 AND NOT EXISTS (
            SELECT 1 FROM answers a WHERE a.book_id = q.book_id AND a.kind = 'exercise' AND a.printed_page = q.printed_page
-             AND a.question_no = q.number AND a.lang = ?2 AND a.status IN ('live','approved') AND a.book_text_version = ?3)
+             AND a.question_no = q.number AND a.lang = ?2 AND a.status IN ('live','approved','unanswered') AND a.book_text_version = ?3)
          ORDER BY q.printed_page, q.number LIMIT ?4`,
       )
       .bind(book.id, lang, book.textVersion, b.dryRun ? 100000 : limit)
@@ -247,16 +247,26 @@ async function pregenerate(c: ReqCtx): Promise<Response> {
         const passages = [...pagePs.slice(0, 1), ...found.passages].filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true))).slice(0, 3);
         const sys = systemPrompt(book, lang, passages, c.cfg.max_answer_words, `Answer book question ${q.number} on page ${q.printed_page} fully, like a model answer for the exercise.`);
         const r = await completeAnswer(c, buildMessages(sys, [], q.text, c.cfg.chat_model), maxTokensFor(lang, c.cfg.max_answer_words, false));
-        if (r.text.trim().length > 10 && !r.text.includes('NOT_IN_BOOK')) {
-          await saveExerciseAnswer(c.db, { bookId: book.id, lang, page: q.printed_page, qno: q.number, question: q.text, answer: r.text.trim(), model: r.model, textVersion: book.textVersion, vec: v });
-        }
-        made.push({ page: q.printed_page, q: q.number, usd: r.costUsd });
+        const answer = dropFillerOpening(r.text.trim());
+        const id = await saveExerciseAnswer(c.db, { bookId: book.id, lang, page: q.printed_page, qno: q.number, question: q.text, answer, model: r.model, textVersion: book.textVersion, vec: v });
+        // Not an answer ("the book does not say…"): kept out of use, and not retried by the next batch.
+        const unanswered = answer.length <= 10 || looksUnanswered(answer);
+        if (unanswered && id) await c.db.prepare("UPDATE answers SET status = 'unanswered' WHERE id = ?").bind(id).run();
+        made.push({ page: q.printed_page, q: q.number, usd: r.costUsd, ...(unanswered ? { unanswered: true } : {}) });
       } catch (e) {
         if (e instanceof CapReached) return json({ ok: false, code: 'limit', made });
         throw e;
       }
     }
-    return json({ ok: true, made, remainingApprox: Math.max(0, results.length - made.length) });
+    const left = await c.db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM questions q WHERE q.book_id = ?1 AND NOT EXISTS (
+           SELECT 1 FROM answers a WHERE a.book_id = q.book_id AND a.kind = 'exercise' AND a.printed_page = q.printed_page
+             AND a.question_no = q.number AND a.lang = ?2 AND a.status IN ('live','approved','unanswered') AND a.book_text_version = ?3)`,
+      )
+      .bind(book.id, lang, book.textVersion)
+      .first<{ n: number }>();
+    return json({ ok: true, made, remaining: left?.n ?? 0 });
   }
 
   throw new HttpError(400, 'bad_request', 'kind must be answers');

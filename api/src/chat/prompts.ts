@@ -68,6 +68,20 @@ export function looksNotInBook(text: string): boolean {
   return /not (in|from|covered in|part of) (your|the|this) (book|textbook)|کتاب میں (نہیں|موجود نہیں)|kitab mein (nahi|nahin|mojood nahi)/i.test(t);
 }
 
+/**
+ * An answer that does not answer: "the book does not say…", "not mentioned in the text"…
+ * Never saved for reuse (it would be shown to every student who asks the same question).
+ */
+export function looksUnanswered(text: string): boolean {
+  if (looksNotInBook(text)) return true;
+  return /\b(book|text|passage|passages|lesson|page)s? (does not|doesn't|did not|do not|don't) (say|mention|give|tell|provide|contain|include|state|explain|show)|\bnot (given|mentioned|provided|stated|included|explained|shown) in (the|this|your) (book|text|passage|passages|lesson|page)|\b(cannot|can't|could not|couldn't) (find|answer|be answered)|کتاب میں (یہ |اس کا |اس بارے میں )?(ذکر |جواب |معلومات )?(نہیں|درج نہیں|موجود نہیں)|(ذکر|جواب|معلومات) (نہیں دیا|نہیں دی|موجود نہیں)/i.test(text);
+}
+
+/** Drops a filler opening such as "Based on the book, here is the answer to your question:". */
+export function dropFillerOpening(text: string): string {
+  return text.replace(/^\s*(based on (the|your) (book|text|passages?)[^:\n]{0,80}:|here is the answer[^:\n]{0,60}:)\s*/i, '').trim();
+}
+
 /** Removes things the model must never show (marker, page tags, self-identification). */
 export function cleanAnswer(text: string): string {
   return text

@@ -8,7 +8,7 @@ import { detectLang } from '../text/normalize';
 import { lastPageInHistory, parsePageRef, type PageRef } from '../text/pageq';
 import { isJailbreak, unsafeKind } from '../text/safety';
 import { fillTemplate, matchSmallTalk } from '../text/smalltalk';
-import { buildMessages, cleanAnswer, looksNotInBook, maxTokensFor, NOT_IN_BOOK, systemPrompt } from './prompts';
+import { buildMessages, cleanAnswer, looksNotInBook, looksUnanswered, maxTokensFor, NOT_IN_BOOK, systemPrompt } from './prompts';
 import { R } from './replies';
 
 /**
@@ -170,7 +170,8 @@ async function modelReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, 
       await res.finish(shown);
       if (markerHit) return { source: 'not_in_book' };
       if (looksNotInBook(answerText)) return { source: 'not_in_book', replaceText: R.notInBook(book, lang) };
-      if (answerText.length < 15) return {};
+      // Shown to this student, but not kept for others: "the book does not say…" is not an answer.
+      if (answerText.length < 15 || looksUnanswered(answerText)) return {};
       if (job.save?.kind === 'chat') {
         const id = await saveChatAnswer(rc.db, job.save.key, input.message, answerText, job.save.vec);
         return id ? { answerRef: id } : {};

@@ -121,7 +121,7 @@ async function cmdPregenerate() {
         console.log('The one-time budget is used up. Raise it (after approving the cost) and run the same command again; it continues where it stopped.');
         return;
       }
-      if (!made || r.remaining === 0 || r.remainingApprox === 0) break;
+      if (!made || r.remaining === 0) break; // the server counts what is really left
     }
   }
   console.log('Done. Check the cost with: node scripts/owner.mjs stats');

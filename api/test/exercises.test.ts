@@ -102,3 +102,15 @@ describe('parts saved as separate numbers', () => {
     expect(text).toMatch(/سوال\s*2/); // answered question 2, the one marked (ب)
   });
 });
+
+describe('answers that do not answer', () => {
+  it('spots "the book does not say" in English and Urdu, and keeps real answers', async () => {
+    const { looksUnanswered, dropFillerOpening } = await import('../src/chat/prompts');
+    expect(looksUnanswered('The book does not say what the women wore.')).toBe(true);
+    expect(looksUnanswered('This is not mentioned in the text.')).toBe(true);
+    expect(looksUnanswered('اس سوال کا جواب کتاب میں موجود نہیں ہے۔')).toBe(true);
+    expect(looksUnanswered('The wedding was taking place in Lahore.')).toBe(false);
+    expect(looksUnanswered('قربِ الہٰی سے مراد اللہ تعالیٰ کے قریب ہونا ہے۔')).toBe(false);
+    expect(dropFillerOpening('Based on the book, here is the answer to your question:\n\nThe keyboard helps us type.')).toBe('The keyboard helps us type.');
+  });
+});
