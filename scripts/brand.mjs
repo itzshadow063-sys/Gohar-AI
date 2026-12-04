@@ -96,7 +96,7 @@ export function webIndexHtml() {
   <head>
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover, interactive-widget=resizes-content" />
     <title>%WEB_TITLE%</title>
     <!-- Made by scripts/brand.mjs: change the drawing there, not here. -->
     <!-- "Add to home screen": the web app gets the Gohar AI icon and opens like an app. -->

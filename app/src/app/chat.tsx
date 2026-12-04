@@ -8,6 +8,7 @@ import { AboutSheet, PageQuestionSheet, type Panel, ReportSheet } from '../compo
 import { AppText, Banner, Icon, IconButton, StateMessage } from '../components/ui';
 import type { ChatMessage, ChatMeta } from '../lib/storage';
 import { useStore } from '../lib/store';
+import { useKeyboardOpen } from '../lib/keyboard';
 import { useChat } from '../lib/useChat';
 import { useVoice } from '../lib/voice';
 import { colors, radius, space, TAP } from '../lib/theme';
@@ -25,6 +26,11 @@ export default function ChatScreen() {
   const listRef = useRef<FlatList<ChatMessage>>(null);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const atBottom = useRef(true);
+  // Keyboard opens: keep the newest message in view if the student was at the bottom.
+  const keepBottom = useCallback(() => {
+    if (atBottom.current) setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 50);
+  }, []);
+  const keyboardOpen = useKeyboardOpen(keepBottom);
 
   // No book chosen (or the saved book is gone): go and choose one.
   useEffect(() => {
@@ -105,7 +111,8 @@ export default function ChatScreen() {
       {offline ? <Banner testID="offline-banner" tone="warn" text={t.offline} action={t.retry} onPress={retryNetwork} /> : null}
       {updateInfo?.available ? <Banner testID="update-banner" tone="info" text={t.updateAvailable} onPress={openUpdate} /> : null}
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* Android draws the app behind the keyboard (edge-to-edge), so it must make room itself, like iOS. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         {empty ? (
           <View style={s.emptyWrap} testID="empty-chat">
             <View style={s.emptyInner}>
@@ -158,7 +165,7 @@ export default function ChatScreen() {
         )}
 
         {/* Composer */}
-        <View style={[s.composerWrap, { paddingBottom: Math.max(insets.bottom, space.sm) }]}>
+        <View style={[s.composerWrap, { paddingBottom: keyboardOpen ? space.sm : Math.max(insets.bottom, space.sm) }]}>
           <View style={[s.composer, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
             <IconButton testID="pageq" name="bookmark-outline" label={t.goToPage} onPress={() => setPanel('pageq')} color={colors.inkSoft} />
             <TextInput

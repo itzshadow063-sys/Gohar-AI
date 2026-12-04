@@ -129,3 +129,39 @@ test('voice: tap the microphone, speak, tap again, the question is sent and answ
     await browser.close();
   }
 });
+
+test('keyboard: the typing box moves up above a phone keyboard (web)', { timeout: 60_000 }, async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+  // A stand-in for the browser's visible area, which a real phone keyboard shrinks.
+  await ctx.addInitScript(() => {
+    const target = new EventTarget();
+    let h = 740;
+    const vv = Object.assign(target, { offsetTop: 0, offsetLeft: 0, width: 360, scale: 1, pageTop: 0, pageLeft: 0 });
+    Object.defineProperty(vv, 'height', { get: () => h });
+    Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+    window.__keyboard = (open) => {
+      h = open ? 420 : 740;
+      vv.dispatchEvent(new Event('resize'));
+    };
+  });
+  const page = await ctx.newPage();
+  try {
+    await page.goto(WEB);
+    await page.waitForSelector(vis('screen-class'), { timeout: 20_000 });
+    await page.locator(vis('class-5')).click();
+    await page.locator(vis('subject-science')).click();
+    await page.waitForSelector(vis('empty-chat'));
+    await page.locator(vis('composer-input')).focus();
+    await page.evaluate(() => window.__keyboard(true)); // keyboard opens: 320 px covered
+    await page.waitForTimeout(300);
+    const box = await page.locator(vis('composer-input')).boundingBox();
+    assert.ok(box && box.y + box.height <= 420, `typing box must stay above the keyboard (bottom at ${box && box.y + box.height})`);
+    await page.evaluate(() => window.__keyboard(false)); // keyboard closes: full height again
+    await page.waitForTimeout(300);
+    const after = await page.locator(vis('composer-input')).boundingBox();
+    assert.ok(after && after.y > 600, 'typing box back at the bottom when the keyboard closes');
+  } finally {
+    await browser.close();
+  }
+});
