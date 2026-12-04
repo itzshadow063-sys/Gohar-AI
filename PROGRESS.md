@@ -89,3 +89,9 @@ No pictures, no generated documents, no teacher mode. Removed from app, server, 
 - New owner routes /admin/exercise-pages, /admin/read-exercises + scripts/read-exercises.mjs: AI reads each exercise page's text and stores questions with printed numbers. English: gpt-oss-20b (numbers as printed). Urdu: Gemma 4 (gpt-oss found nothing in Urdu).
 - Lookup fallbacks: 'question 2' -> only B2 on page; '1b'/'1 ب' -> question whose text is marked (b)/(ب).
 - All 33 books embedded (fingerprints). one_time_budget_usd 1.5; ai_gateway_id gohar-ai.
+
+## 4 Dec 2026: keyboard fix, Google Play upload
+- Typing box stays above the keyboard (Android edge-to-edge: KeyboardAvoidingView padding; web: visualViewport + interactive-widget). e2e test 5 simulates a keyboard (fails without the fix).
+- Builds: APK 91b04185 and AAB d8e4c9b5 (versionCode 4) FINISHED.
+- Owner reports the Google Play setup and closed-testing upload are done (via Claude in Chrome, using store/ assets and 0-PROMPT-FOR-CLAUDE-IN-CHROME.txt).
+- Next: Google's review of the closed-test release; 12 testers opt in and keep the app 14 days; then apply for production. Before production: remake store screenshots from the real books.
