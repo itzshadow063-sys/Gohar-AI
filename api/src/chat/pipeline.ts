@@ -209,10 +209,15 @@ async function partByMarker(db: D1Database, bookId: string, page: number, letter
 }
 
 /** The number as stored: the same, or B2 when only the page's second exercise has a question 2. */
+const ROMAN_NUMBERS = ['', 'i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii', 'xiv', 'xv'];
+
 export function storedNumber(asked: string, onPage: string[]): string {
   if (onPage.includes(asked)) return asked;
   const alt = onPage.filter((n) => n.length === asked.length + 1 && /^[a-z]$/.test(n[0]!) && n.slice(1) === asked);
-  return alt.length === 1 ? alt[0]! : asked;
+  if (alt.length === 1) return alt[0]!;
+  // "question 4" on a page numbered i, ii, iii, iv
+  const roman = ROMAN_NUMBERS[Number(asked)];
+  return roman && onPage.includes(roman) ? roman : asked;
 }
 
 async function pageReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, ref: PageRef): Promise<Reply | null> {
@@ -252,6 +257,8 @@ async function pageReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, r
   // "question 2" when the page's exercises restart at 1 and this one is stored as B2;
   // "question 1b" / "1 ب" when the parts were stored as separate numbers marked (b) / (ب).
   let q = asked && /^\d+$/.test(asked) ? storedNumber(asked, await onPage()) : asked;
+  // A tap-to-ask button with a label the parser doesn't know ("Page 71 Question think2").
+  if (!q && ref.label && (await onPage()).includes(ref.label)) q = ref.label;
   if (q && /^\d+[a-f]$/.test(q) && !(await onPage()).includes(q)) {
     const marked = await partByMarker(db, book.id, page, q.slice(-1));
     if (marked) q = marked;

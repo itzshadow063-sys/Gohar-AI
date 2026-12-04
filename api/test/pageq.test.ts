@@ -60,6 +60,21 @@ describe('page / question parser', () => {
     expect(parsePageRef('page 63 question 2 answer')?.question).toBe('2');
   });
 
+  it('reads the labels books print instead of numbers (and the buttons send)', () => {
+    expect(parsePageRef('Page 34 Question b6')).toMatchObject({ page: 34, question: 'b6', bare: true });
+    expect(parsePageRef('page 87 question iv')).toMatchObject({ page: 87, question: 'iv' });
+    expect(parsePageRef('Page 43 Question b5-2')).toMatchObject({ page: 43, question: 'b5-2' });
+    expect(parsePageRef('صفحہ 43 سوال a')).toMatchObject({ page: 43, question: 'a' });
+    expect(parsePageRef('صفحہ 43 سوال الف')).toMatchObject({ page: 43, question: 'a' });
+    expect(parsePageRef('question b2')).toMatchObject({ question: 'b2' }); // has a digit: asks for the page
+    expect(parsePageRef('page 71 Question think2')).toMatchObject({ page: 71, label: 'think2' });
+    expect(parsePageRef('page 71 Question think2')?.question).toBeUndefined();
+  });
+
+  it.each(['I have a question about plants', 'question a farmer asked', 'the question i asked', 'question is hard'])('no label without a page: %s', (msg) => {
+    expect(parsePageRef(msg)).toBeNull();
+  });
+
   it('normalises question numbers', () => {
     expect(normalizeQuestionNo('02')).toBe('2');
     expect(normalizeQuestionNo('2', 'B')).toBe('2b');

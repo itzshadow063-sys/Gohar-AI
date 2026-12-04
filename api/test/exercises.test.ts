@@ -79,6 +79,7 @@ describe('models and question numbers', () => {
     expect(storedNumber('2', ['a1', 'b2'])).toBe('b2');
     expect(storedNumber('2', ['a2', 'b2'])).toBe('2'); // two matches: ask, don't guess
     expect(storedNumber('12', ['b1', 'b12'])).toBe('b12');
+    expect(storedNumber('4', ['i', 'ii', 'iii', 'iv'])).toBe('iv'); // page numbered i, ii, iii, iv
   });
 });
 

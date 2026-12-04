@@ -2,6 +2,14 @@
 
 Working notes so work can resume after a break. Owner-facing summary is in docs/OWNER_GUIDE.md.
 
+## Ready-made answers (Fri 4 Dec)
+- All 33 books: 6,550 exercise questions read; 6,529 have a saved answer (served free and instantly), 21 still
+  answered live. One-time cost $1.31 of the $3.00 approved.
+- Book exercise questions use their own rules (prompts.ts, `exercise`): always answered, maths working shown,
+  True/False in words; Islamiat only from the book text, never Quran/hadith/dua from memory.
+- Non-answers ("the book does not say", Urdu "فراہم کردہ … نہیں") are never saved; filler openings trimmed.
+- Question labels like b2, iv, a, think2 are understood when typed or tapped (pageq.ts LABEL_RE / label).
+
 ## Owner decisions (Sat 28 Nov)
 - Official apps on Google Play AND the Apple App Store (docs/STORES.md). Store build profiles, iOS settings, privacy page done.
 - Voice INPUT added (speech-to-text); answers remain text only (no text-to-speech).
