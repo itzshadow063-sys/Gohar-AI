@@ -1,4 +1,4 @@
-import { CapReached, completeAnswer, embedMany } from '../ai/runner';
+import { CapReached, completeAnswer, embedMany, embedOne } from '../ai/runner';
 import { isAdmin } from '../auth';
 import { EXERCISE_HINT, exerciseMessages, parseExercises } from '../chat/exercises';
 import { buildMessages, maxTokensFor, systemPrompt } from '../chat/prompts';
@@ -70,6 +70,7 @@ export async function adminRoute(c: ReqCtx, path: string): Promise<Response> {
   if (m === 'POST' && path === '/admin/pregenerate') return pregenerate(oneTime);
   if (m === 'POST' && path === '/admin/model-test') return modelTest(oneTime);
   if (m === 'GET' && path === '/admin/exercise-pages') return exercisePages(c);
+  if (m === 'GET' && path === '/admin/search-test') return searchTest(c);
   if (m === 'POST' && path === '/admin/read-exercises') return readExercises(oneTime);
   throw new HttpError(404, 'not_found', 'Unknown admin path');
 }
@@ -338,4 +339,18 @@ async function readExercises(c: ReqCtx): Promise<Response> {
     ...items.map((q) => c.db.prepare('INSERT INTO questions (book_id, printed_page, number, chapter, text) VALUES (?, ?, ?, ?, ?)').bind(bookId, page, q.number, row.chapter, q.text)),
   ]);
   return json({ ok: true, page, found: items.length, numbers: items.map((q) => q.number), costUsd: reply.costUsd, model: reply.model });
+}
+
+/** Owner check: what the book search finds for a question, with scores (for tuning search_low). */
+async function searchTest(c: ReqCtx): Promise<Response> {
+  const bookId = str(c.url.searchParams.get('bookId'), 'bookId', 1, 80);
+  const q = str(c.url.searchParams.get('q'), 'q', 1, 300);
+  const vec = await embedOne(c, q);
+  const found = await searchBook(c.db, bookId, q, vec, 5);
+  return json({
+    embedded: !!vec,
+    best: found.best,
+    searchLow: c.cfg.search_low,
+    passages: found.passages.map((p) => ({ page: p.page, score: Math.round(p.score * 1000) / 1000, text: p.text.slice(0, 120) })),
+  });
 }
