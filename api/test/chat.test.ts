@@ -110,15 +110,15 @@ describe('answer order: free steps first', () => {
     expect(second.source).toBe('page_question');
   });
 
-  it('d. off-topic questions get the fixed reply and no model call', async () => {
+  it('d. questions not in the book get a general answer that says so', async () => {
     const before = fake().calls.chat;
     const r = await chat('Who won the cricket world cup in 1992?');
-    expect(r.source).toBe('not_in_book');
-    expect(r.text).toBe('I can only help with your Class 5 Science book. Ask about a topic or a page number.');
+    expect(r.source).toBe('model');
+    expect(r.text).toContain('not from your book');
     const ur = await chat('کرکٹ ورلڈ کپ کس نے جیتا؟');
-    expect(ur.source).toBe('not_in_book');
+    expect(ur.source).toBe('model');
     expect(ur.lang).toBe('ur');
-    expect(fake().calls.chat).toBe(before);
+    expect(fake().calls.chat).toBe(before + 2);
   });
 
   it('rule-changing attempts get the fixed reply', async () => {
@@ -200,7 +200,7 @@ describe('answer order: free steps first', () => {
   it('logs which step answered each message', async () => {
     const { results } = await env.DB.prepare('SELECT step, count FROM step_stats WHERE day = ?').bind(pkDay()).all<{ step: string; count: number }>();
     const steps = Object.fromEntries(results.map((r) => [r.step, r.count]));
-    for (const s of ['smalltalk', 'page_question', 'memory', 'not_in_book', 'blocked', 'model', 'limit_reached', 'rate_limited']) expect(steps[s]).toBeGreaterThan(0);
+    for (const s of ['smalltalk', 'page_question', 'memory', 'blocked', 'model', 'limit_reached', 'rate_limited']) expect(steps[s]).toBeGreaterThan(0);
   });
 
   it('rejects requests without a device id or with a bad book', async () => {

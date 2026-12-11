@@ -274,6 +274,15 @@ async function pageReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, r
           suggestions: parts.slice(0, 6).map((n) => R.suggestion(page!, n, lang)),
         };
       }
+      if (!nums.length) {
+        // No numbered questions found on this page: explain the page with the student's question.
+        return modelReply(rc, book, lang, input, {
+          passages: await pagePassages(db, book.id, page),
+          save: null,
+          extra: `The student asks about question ${q} on page ${page}. Answer from that page's text; if no question ${q} is there, explain what the page is about.`,
+          step: 'model',
+        });
+      }
       return {
         source: 'clarify',
         lang,
@@ -304,6 +313,7 @@ async function pageReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, r
   }
   if (ref.bare) {
     const nums = await onPage();
+    if (!nums.length) return null; // no exercise questions: explain the page instead
     await logStep(db, 'page_question');
     return {
       source: 'clarify',
@@ -407,11 +417,8 @@ export async function answerMessage(rc: RunCtx, book: Book, input: ChatInput): P
     passages = await pagePassages(db, book.id, pageOnly);
   } else {
     const found = await searchBook(db, book.id, searchText, vec, 3);
-    if (found.best < cfg.search_low) {
-      await logStep(db, 'not_in_book');
-      return { source: 'not_in_book', lang, text: R.offTopic(book, lang) };
-    }
-    passages = found.passages.filter((p) => p.score >= cfg.search_low);
+    // Nothing in the book: an empty list makes the model answer from general knowledge (it says so first).
+    passages = found.best < cfg.search_low ? [] : found.passages.filter((p) => p.score >= cfg.search_low);
   }
 
   // e. The model, with a small prompt. Borderline matches are decided by the model under the strict rule.

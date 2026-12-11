@@ -46,6 +46,7 @@ export class FakeAiClient implements AiClient {
 
   private answer(messages: ChatMsg[]): string {
     const sys = messages.find((m) => m.role === 'system')?.content ?? '';
+    if (sys.includes('GENERAL KNOWLEDGE')) return 'This is not from your book. Here is a general answer to help you learn.';
     const passages = sys.split(/BOOK PASSAGES:|CHAPTER TEXT:/)[1] ?? '';
     const m = /\[p\. ?\d+[^\]]*\]\s*([^\n]+)/.exec(passages);
     if (!m) return NOT_IN_BOOK_MARK;
