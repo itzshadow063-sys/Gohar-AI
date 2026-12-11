@@ -105,7 +105,7 @@ export default function ChatScreen() {
       {offline ? <Banner testID="offline-banner" tone="warn" text={t.offline} action={t.retry} onPress={retryNetwork} /> : null}
       {updateInfo?.available ? <Banner testID="update-banner" tone="info" text={t.updateAvailable} onPress={openUpdate} /> : null}
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         {empty ? (
           <View style={s.emptyWrap} testID="empty-chat">
             <View style={s.emptyInner}>

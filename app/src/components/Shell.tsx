@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../lib/store';
 import { colors, radius, space, TAP, type } from '../lib/theme';
@@ -45,6 +45,13 @@ export function ChooseShell({ title, hint, back, children, testID }: { title: st
       </View>
       {offline ? <Banner tone="warn" text={t.offline} action={t.retry} onPress={reloadCatalog} testID="offline-banner" /> : null}
       <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + space.xl }]} keyboardShouldPersistTaps="handled">
+        <Image
+          testID="elevated-logo"
+          source={require('../../assets/elevated.jpg')}
+          style={s.series}
+          resizeMode="contain"
+          accessibilityLabel="Elevated books"
+        />
         <AppText style={[type.title, s.title, rtl && { textAlign: 'right' }]}>{title}</AppText>
         {hint ? <AppText style={[s.hint, rtl && { textAlign: 'right' }]}>{hint}</AppText> : null}
         {children}
@@ -58,6 +65,8 @@ const s = StyleSheet.create({
   top: { height: TAP + space.md, alignItems: 'center', paddingHorizontal: space.sm },
   lang: { minHeight: TAP - 8, minWidth: TAP + 24, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: space.lg, maxWidth: 720, width: '100%', alignSelf: 'center' },
+  /** The Elevated book series logo, above the class / subject / book choices. */
+  series: { width: 220, height: 123, alignSelf: 'center', marginTop: space.xs, marginBottom: space.xs },
   title: { marginTop: space.sm, marginBottom: space.xs },
   hint: { color: colors.muted, marginBottom: space.md },
 });
