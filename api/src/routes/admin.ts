@@ -255,7 +255,11 @@ async function pregenerate(c: ReqCtx): Promise<Response> {
         ).slice(0, 8);
         const contents = contentsText(await bookChapters(c.db, book.id));
         const sys = systemPrompt(book, lang, passages, c.cfg.max_answer_words, `Answer book question ${q.number} on page ${q.printed_page} fully, like a model answer for the exercise.`, true, contents);
-        const r = await completeAnswer(c, buildMessages(sys, [], q.text, c.cfg.chat_model), maxTokensFor(lang, c.cfg.max_answer_words, false), undefined, true);
+        const msgs = buildMessages(sys, [], q.text, c.cfg.chat_model);
+        const maxT = maxTokensFor(lang, c.cfg.max_answer_words, false);
+        // A short hidden check first; if the thinking runs long and leaves no answer, answer straight.
+        let r = await completeAnswer(c, msgs, maxT, undefined, true);
+        if (!r.text.trim()) r = await completeAnswer(c, msgs, maxT);
         const answer = dropFillerOpening(r.text.trim());
         const id = await saveExerciseAnswer(c.db, { bookId: book.id, lang, page: q.printed_page, qno: q.number, question: q.text, answer, model: r.model, textVersion: book.textVersion, vec: v });
         // Not an answer ("the book does not say…"): kept out of use, and not retried by the next batch.
@@ -368,7 +372,7 @@ async function readExercises(c: ReqCtx): Promise<Response> {
  * Without apply it only shows what it found. Paid from the one-time budget (about $0.01 a book).
  */
 async function findChapters(c: ReqCtx): Promise<Response> {
-  const b = await readJson<{ bookId?: string; apply?: boolean }>(c.req);
+  const b = await readJson<{ bookId?: string; apply?: boolean; debug?: boolean }>(c.req);
   const bookId = str(b.bookId, 'bookId', 1, 80);
   const book = await getBook(c.db, bookId);
   if (!book) throw new HttpError(404, 'not_found', 'No such book');
@@ -379,7 +383,7 @@ async function findChapters(c: ReqCtx): Promise<Response> {
   if (!pages.length) throw new HttpError(404, 'not_found', 'The book has no pages');
   let reply;
   try {
-    reply = await completeAnswer(c, chapterMessages(book.titleEn, pages), 3000, undefined, true);
+    reply = await completeAnswer(c, chapterMessages(book.titleEn, pages), 3000);
   } catch (e) {
     if (e instanceof CapReached) return json({ ok: false, code: e.reason === 'credits' ? 'no_credit' : 'limit' }, 429);
     throw e;
@@ -399,7 +403,7 @@ async function findChapters(c: ReqCtx): Promise<Response> {
     ]);
     clearChapterCache();
   }
-  return json({ ok: true, applied: !!(b.apply && found.length), chapters: found, costUsd: reply.costUsd, model: reply.model });
+  return json({ ok: true, applied: !!(b.apply && found.length), chapters: found, costUsd: reply.costUsd, model: reply.model, ...(b.debug ? { raw: reply.text.slice(0, 4000) } : {}) });
 }
 
 /** Owner check: what the book search finds for a question, with scores (for tuning search_low). */

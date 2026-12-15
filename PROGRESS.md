@@ -115,3 +115,11 @@ No pictures, no generated documents, no teacher mode. Removed from app, server, 
 - Builds: APK 91b04185 and AAB d8e4c9b5 (versionCode 4) FINISHED.
 - Owner reports the Google Play setup and closed-testing upload are done (via Claude in Chrome, using store/ assets and 0-PROMPT-FOR-CLAUDE-IN-CHROME.txt).
 - Next: Google's review of the closed-test release; 12 testers opt in and keep the app 14 days; then apply for production. Before production: remake store screenshots from the real books.
+
+## 15 Dec 2026: more accurate answers (PR 1)
+- Found the live API was deployed from branch 73m1jy, without main's Dec 3-4 exercise work: both are merged now (plus the covers branch).
+- Model test on 14 real questions: DeepSeek V4.1 Flash (thinking off) most accurate, Urdu included; gpt-oss-120b switched languages, GLM 5.3 returned empty answers. Main = DeepSeek, backup = Gemma 4 (migration 0007).
+- With reasoning_effort low DeepSeek can think for 4,000+ tokens and return nothing: live answers use no thinking; pre-made answers think and retry without on an empty reply.
+- Prompt sees up to 10 passages (14,000 chars) + BOOK CONTENTS. Chapter references read that chapter. Asked-for language (Roman Urdu / Urdu / English) wins.
+- /admin/find-chapters run for all 45 books ($0.13; old chapter rows saved in the project files secrets/chapters-backup-2026-12-15.json).
+- pregenerate redo:true remade all exercise answers with DeepSeek (one-time budget).

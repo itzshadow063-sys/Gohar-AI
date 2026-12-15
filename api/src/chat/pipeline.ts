@@ -139,12 +139,11 @@ async function modelReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, 
   const contents = contentsText(await bookChapters(rc.db, book.id));
   const system = systemPrompt(book, lang, job.passages, detail ? Math.round(words * 2.4) : words, job.extra, exercise, contents);
   const messages = buildMessages(system, input.history, input.message, rc.cfg.chat_model);
-  // Maths and the book's own exercises: the model checks its working before it answers.
-  const think = exercise || book.subjectId === 'math';
-
+  // No hidden thinking for live answers: it can run long and leave an empty answer (tested
+  // 15 Dec 2026), and DeepSeek answered maths correctly without it. Pre-made answers do use it.
   let res;
   try {
-    res = await streamAnswer(rc, messages, maxTokens, input.message, think);
+    res = await streamAnswer(rc, messages, maxTokens, input.message);
   } catch (e) {
     if (e instanceof CapReached) {
       await logStep(rc.db, e.reason === 'credits' ? 'no_credit' : 'limit_reached');

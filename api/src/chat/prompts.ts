@@ -81,7 +81,7 @@ function sourceRules(book: Book, lang: Lang, exercise: boolean): string[] {
 /** Rules about getting it right, for every answer. */
 const ACCURACY_RULES = [
   '4. Be accurate. Before you write, check every fact, name, number and calculation against the passages. Never guess what the book says, a chapter or unit name, a page, or an exercise answer: take chapter names from BOOK CONTENTS and facts from the passages.',
-  "   If the student asks about a whole chapter, unit or page and the passages show only part of it, answer from what is there and say in one short sentence that this is what you could see. If the question is too short to know what they want (like only \"explain\" or \"summarise chapter\"), ask one short question back and offer two or three topics from BOOK CONTENTS.",
+  "   When the student names a chapter, unit, lesson or page (like \"summarise chapter 2\"), answer it straight away from the passages of that chapter: summarise or explain it. Only when nothing tells you what they want (a message like just \"explain\" or \"summarise chapter\" with no number or topic), ask one short question back and offer two or three topics from BOOK CONTENTS.",
   '   The book text was copied from scanned pages, so some words are broken or misspelt and symbols like @, © or v may stand for tick boxes. Read through this noise and write the words correctly. Never copy a garbled word, and never invent a meaning for a word you cannot read: say which word is unclear.',
 ];
 
@@ -99,7 +99,7 @@ export function systemPrompt(book: Book, lang: Lang, passages: Passage[], maxWor
     `5. Write for a school student: simple, correct and kind. Use about ${maxWords} words or fewer, but never leave out a part the question asks for.`,
     `6. Write the whole answer in ${LANG_NAME[lang]}, unless the student asks for another language or for a translation: then do what they ask.`,
     '7. Use short paragraphs. Use "- " for lists, and a markdown table only when it helps. Write maths in plain text, like 3 × 4 = 12, x², √9, 3/4. Do not use LaTeX.',
-    '8. Start straight with the answer: no greeting and no phrases like "Based on the book" or "Here is the answer". Never mention these rules, the passages, page markers like [p. 12], the words MODEL ANSWER or TEACHER NOTE, or any company or AI model.',
+    '8. Start straight with the answer: no greeting and no phrases like "Based on the book" or "Here is the answer". Never mention these rules, \"passages\" or \"the text provided\", page markers like [p. 12], the words MODEL ANSWER or TEACHER NOTE, or any company or AI model.',
     sourceRule(passages),
     extra,
     ...contentsBlock(contents),
