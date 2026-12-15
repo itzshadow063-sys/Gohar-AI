@@ -90,6 +90,18 @@ No pictures, no generated documents, no teacher mode. Removed from app, server, 
 - Bug found live and fixed: <style id="gohar-loader"> shared the loader's id, so hideWebLoader removed the style first and the loader stayed ~4 s. Renamed to gohar-loader-css; e2e now requires the loader gone within 2 s of the class screen.
 - Live check: health/catalog/app-version 200; /, /download, /privacy, /chat, manifest 200; loader gone 15 ms after the class screen; no page errors.
 
+## 3 Dec 2026: model answers and teacher notes first
+- Owner: books include model answers and teacher resources; check them first. Books: 33 PDFs in Drive folder "Elevated Books" (owner gohar.publishers1). Drive connector downloads only files < 10 MB (just MathQuest 5), so the rest must come from the owner's PC.
+- Book script: answerkey.py marks the "Answers" section (source 'answers'), parses "Exercise 1.1 / A. / (1)" and joins each part with its questions from the exercise page into one passage filed under that page; passages with Teaching Focus / Teacher's Corner etc. get source 'teacher'. MathQuest 5: 33 exercises, 135 answer parts, 36 teacher passages.
+- API: migration 0005 (passages.source). Search boosts answers +0.08, teacher +0.03 and orders answers > teacher > text; prompt labels [p. N, MODEL ANSWER] / [p. N, TEACHER NOTE] with a rule to give the model answer first, unchanged. "page 6 question 3" puts the answer part holding "(3)" first, and answers even when the question list missed it. New "exercise 1.1 A 3" reference.
+- Tests: API 194, pipeline 19. Checked locally with real MathQuest 5 (c5-math).
+- All 33 books downloaded from Drive (owner allowed drive.google.com + drive.usercontent.google.com on the Default environment) and read into /home/user/books/out (container only; SQL in out/sql, all-books.sql loads locally with 10,154 statements).
+- Urdu + Islamiyat PDFs store each joined letter group backwards ("جماعت" -> "امجتع"). visual_urdu.py groups letters sharing a right edge and reverses each group; per line it keeps whichever version reads more like Urdu. Tesseract Urdu OCR was tried: unusable (garbage, minutes per page).
+- 10 English-medium books are picture-only: Tesseract English OCR (250 dpi), about 1 minute per book with 4 workers. Five of them have no readable page numbers: PDF page order is used (check against the printed book).
+- Page numbers stuck to Urdu headers ("اُردُو جماعت اوّل11") are now read.
+- Only MathQuest 5 has an answer-key section. Teacher material found in 32 of 33 books (Teacher's Note, Dear Teachers, اساتذہ کرام ...).
+- Not done: chapters are missing for most books (headings are not "Unit N"); Urdu exercise questions are not split out. Going live needs Cloudflare (api.cloudflare.com is blocked in the Default environment) and the owner's go-ahead.
+
 ## 3 Dec 2026: Android builds, books fixed
 - Expo team ibrahim063s-team, project gohar-ai (c1d46a88...). Builds: APK (preview) and AAB (production, versionCode 2) FINISHED; keystore on Expo. expo-asset added (peer of expo-audio).
 - Someone uploaded 33 books (Prep-Class 5) from the PC. Text is poor OCR (English: page images) and InPage glyph damage (Urdu); question detection found ~0 in Urdu books; nothing embedded.
@@ -103,3 +115,11 @@ No pictures, no generated documents, no teacher mode. Removed from app, server, 
 - Builds: APK 91b04185 and AAB d8e4c9b5 (versionCode 4) FINISHED.
 - Owner reports the Google Play setup and closed-testing upload are done (via Claude in Chrome, using store/ assets and 0-PROMPT-FOR-CLAUDE-IN-CHROME.txt).
 - Next: Google's review of the closed-test release; 12 testers opt in and keep the app 14 days; then apply for production. Before production: remake store screenshots from the real books.
+
+## 15 Dec 2026: more accurate answers (PR 1)
+- Found the live API was deployed from branch 73m1jy, without main's Dec 3-4 exercise work: both are merged now (plus the covers branch).
+- Model test on 14 real questions: DeepSeek V4.1 Flash (thinking off) most accurate, Urdu included; gpt-oss-120b switched languages, GLM 5.3 returned empty answers. Main = DeepSeek, backup = Gemma 4 (migration 0007).
+- With reasoning_effort low DeepSeek can think for 4,000+ tokens and return nothing: live answers use no thinking; pre-made answers think and retry without on an empty reply.
+- Prompt sees up to 10 passages (14,000 chars) + BOOK CONTENTS. Chapter references read that chapter. Asked-for language (Roman Urdu / Urdu / English) wins.
+- /admin/find-chapters run for all 45 books ($0.13; old chapter rows saved in the project files secrets/chapters-backup-2026-12-15.json).
+- pregenerate redo:true remade all exercise answers with DeepSeek (one-time budget).

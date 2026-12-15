@@ -130,3 +130,39 @@ describe('vectors', () => {
     expect(Math.abs(exact - approx)).toBeLessThan(0.01);
   });
 });
+
+import { modelOptions } from '../src/ai/workers';
+import { requestedLang } from '../src/text/normalize';
+import { parseChapterRef } from '../src/text/pageq';
+describe('modelOptions', () => {
+  it('turns thinking off unless asked, and keeps DeepSeek thinking short', () => {
+    expect(modelOptions('@cf/google/gemma-4-26b-a4b-it')).toEqual({ chat_template_kwargs: { enable_thinking: false } });
+    expect(modelOptions('@cf/zai-org/glm-4.7-flash')).toEqual({ chat_template_kwargs: { enable_thinking: false } });
+    expect(modelOptions('@cf/deepseek-ai/deepseek-v4.1-flash-1214')).toEqual({ chat_template_kwargs: { enable_thinking: false } });
+    expect(modelOptions('@cf/deepseek-ai/deepseek-v4.1-flash-1214', true)).toEqual({ reasoning_effort: 'low' });
+  });
+});
+
+describe('requestedLang', () => {
+  it('reads the language the student asks for', () => {
+    expect(requestedLang('Chapter 6 ke word to word explanation kr dain Roman Urdu ma')).toBe('roman');
+    expect(requestedLang('Explain photosynthesis in Urdu')).toBe('ur');
+    expect(requestedLang('Translate into urdu')).toBe('ur');
+    expect(requestedLang('isay urdu mein samjhao')).toBe('ur');
+    expect(requestedLang('یہ انگریزی میں بتائیں')).toBe('en');
+    expect(requestedLang('Explain chapter 1 with urdu translation')).toBeNull();
+    expect(requestedLang('What is a noun?')).toBeNull();
+  });
+});
+
+describe('parseChapterRef', () => {
+  it('finds the chapter, unit or lesson asked about', () => {
+    expect(parseChapterRef('Summarise chapter 2')).toBe(2);
+    expect(parseChapterRef('unit no 01 solve exercise')).toBe(1);
+    expect(parseChapterRef('Need slos of 1st chapter')).toBe(1);
+    expect(parseChapterRef('explain the first lesson')).toBe(1);
+    expect(parseChapterRef('سبق 3 کا خلاصہ')).toBe(3);
+    expect(parseChapterRef('Summarise chapter')).toBeNull();
+    expect(parseChapterRef('What is a noun?')).toBeNull();
+  });
+});

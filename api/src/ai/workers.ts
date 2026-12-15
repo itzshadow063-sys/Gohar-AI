@@ -10,11 +10,14 @@ function readUsage(u: unknown): Usage | null {
 }
 
 /**
- * Model-specific settings. Gemma 4 and gpt-oss "think" before answering; left on, Gemma 4
- * spent all its words thinking and returned an empty answer (checked 3 Dec 2026).
+ * Model-specific settings. These models "think" before answering. Left on with a short token
+ * limit, Gemma 4 spent every token thinking and returned an empty answer (3 Dec 2026), so
+ * thinking is off unless `think` is set. With `think`, DeepSeek thinks briefly first
+ * (reasoning_effort low, about 5 s more): used for maths and book exercises, where checking pays.
  */
-export function modelOptions(model: string): Record<string, unknown> {
-  if (model.includes('gemma-4')) return { chat_template_kwargs: { enable_thinking: false } };
+export function modelOptions(model: string, think = false): Record<string, unknown> {
+  if (model.includes('deepseek')) return think ? { reasoning_effort: 'low' } : { chat_template_kwargs: { enable_thinking: false } };
+  if (/gemma-4|glm-|qwen3/.test(model)) return { chat_template_kwargs: { enable_thinking: false } };
   if (model.includes('gpt-oss')) return { reasoning_effort: 'low' };
   return {};
 }
@@ -48,13 +51,13 @@ export class WorkersAiClient implements AiClient {
     return out.data;
   }
 
-  async chatStream(model: string, messages: ChatMsg[], maxTokens: number): Promise<ChatStream> {
-    const body = (await this.run(model, { messages, max_tokens: maxTokens, stream: true, temperature: 0.3, ...modelOptions(model) })) as ReadableStream<Uint8Array>;
+  async chatStream(model: string, messages: ChatMsg[], maxTokens: number, think = false): Promise<ChatStream> {
+    const body = (await this.run(model, { messages, max_tokens: maxTokens, stream: true, temperature: 0.3, ...modelOptions(model, think) })) as ReadableStream<Uint8Array>;
     return sseToChunks(body);
   }
 
-  async chat(model: string, messages: ChatMsg[], maxTokens: number): Promise<{ text: string; usage: Usage | null }> {
-    const out = (await this.run(model, { messages, max_tokens: maxTokens, temperature: 0.3, ...modelOptions(model) })) as {
+  async chat(model: string, messages: ChatMsg[], maxTokens: number, think = false): Promise<{ text: string; usage: Usage | null }> {
+    const out = (await this.run(model, { messages, max_tokens: maxTokens, temperature: 0.3, ...modelOptions(model, think) })) as {
       response?: string | object;
       choices?: { message?: { content?: string } }[];
       usage?: unknown;

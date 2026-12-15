@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, type ImageSourcePropType, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useStore } from '../lib/store';
 import { colors, radius, space } from '../lib/theme';
 import type { Tone } from '../lib/tones';
@@ -14,6 +14,8 @@ export interface Choice {
   badge?: string;
   /** Card colours. Without one, the card is plain white with an accent icon. */
   tone?: Tone;
+  /** The book's cover picture, shown at the top of the card instead of the icon tile. */
+  cover?: ImageSourcePropType;
 }
 
 /** Large tappable cards in a grid (2 columns on phones, more on wide screens). */
@@ -28,7 +30,7 @@ export function ChoiceGrid({ items, onPick, testIDPrefix }: { items: Choice[]; o
     <View style={[s.grid, { gap, flexDirection: rtl ? 'row-reverse' : 'row' }]}>
       {items.map((it) => {
         const tone = it.tone;
-        const hasTile = !!(it.icon || it.badge);
+        const hasTile = !it.cover && !!(it.icon || it.badge);
         return (
           <Pressable
             key={it.id}
@@ -43,6 +45,11 @@ export function ChoiceGrid({ items, onPick, testIDPrefix }: { items: Choice[]; o
               pressed && (tone ? s.pressedTone : s.pressed),
             ]}
           >
+            {it.cover ? (
+              <View style={s.coverBox}>
+                <Image source={it.cover} style={s.cover} resizeMode="contain" accessibilityIgnoresInvertColors />
+              </View>
+            ) : null}
             {hasTile ? (
               <View style={[s.tile, { alignSelf: rtl ? 'flex-end' : 'flex-start' }, tone ? { backgroundColor: tone.fg } : s.tilePlain]}>
                 {it.badge ? (
@@ -96,6 +103,8 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     gap: space.sm + 2,
   },
+  coverBox: { width: '100%', aspectRatio: 3 / 4, borderRadius: radius.md, overflow: 'hidden', backgroundColor: '#FFFFFF' },
+  cover: { width: '100%', height: '100%' },
   pressed: { backgroundColor: colors.surfaceStrong, transform: [{ scale: 0.985 }] },
   pressedTone: { opacity: 0.85, transform: [{ scale: 0.985 }] },
   tile: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
