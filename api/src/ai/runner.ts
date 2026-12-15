@@ -77,7 +77,11 @@ export interface StreamResult {
  * Streams an answer. Order: ARL (only in active mode) -> chat model -> backup model.
  * Throws CapReached when the day's budget cannot cover the call.
  */
-export async function streamAnswer(rc: RunCtx, messages: ChatMsg[], maxTokens: number, shadowQuestion?: string): Promise<StreamResult> {
+/** Extra tokens for the short hidden check a model does with `think` (counted in max_tokens). */
+export const THINK_TOKENS = 1200;
+
+export async function streamAnswer(rc: RunCtx, messages: ChatMsg[], maxTokens: number, shadowQuestion?: string, think = false): Promise<StreamResult> {
+  if (think) maxTokens += THINK_TOKENS;
   const { cfg, env, db } = rc;
   const inEst = inTokens(messages);
   const models = [cfg.chat_model, cfg.backup_model].filter((m, i, a) => m && a.indexOf(m) === i);
@@ -103,7 +107,7 @@ export async function streamAnswer(rc: RunCtx, messages: ChatMsg[], maxTokens: n
     let lastErr: unknown;
     for (const m of models) {
       try {
-        stream = await rc.ai.chatStream(m, messages, maxTokens);
+        stream = await rc.ai.chatStream(m, messages, maxTokens, think);
         model = m;
         break;
       } catch (e) {
@@ -170,8 +174,10 @@ export async function completeAnswer(
   messages: ChatMsg[],
   maxTokens: number,
   modelOverride?: string,
+  think = false,
 ): Promise<{ text: string; model: string; usage: Usage; costUsd: number }> {
   const { cfg, db } = rc;
+  if (think) maxTokens += THINK_TOKENS;
   const inEst = inTokens(messages);
   const models = modelOverride ? [modelOverride] : [cfg.chat_model, cfg.backup_model].filter((m, i, a) => a.indexOf(m) === i);
   const reserved = Math.max(...models.map((m) => chatCostUsd(cfg.prices, m, inEst, maxTokens)));
@@ -179,7 +185,7 @@ export async function completeAnswer(
   let lastErr: unknown;
   for (const m of models) {
     try {
-      const r = await rc.ai.chat(m, messages, maxTokens);
+      const r = await rc.ai.chat(m, messages, maxTokens, think);
       const usage = r.usage ?? { inTokens: inEst, outTokens: estimateTokens(r.text), measured: false };
       const costUsd = chatCostUsd(cfg.prices, m, usage.inTokens, usage.outTokens);
       await settle(db, reserved, costUsd, Date.now(), rc.ledger);

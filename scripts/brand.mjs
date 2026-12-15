@@ -23,35 +23,17 @@ export const BRAND = {
   cream: '#FFF9EC',
 };
 
-/** The mark in a 100 x 100 box. mono = one colour (Android themed icons). */
+/**
+ * The mark: Gohar Publishers' own logo (the orange "G Publishers" diamond), cut out of its
+ * background into assets/brand/gohar-logo.png (big, for the PNG files) and gohar-logo-small.png
+ * (put inside the web pages). mono = a white silhouette (Android themed icons).
+ */
+const logoData = (name) => `data:image/png;base64,${fs.readFileSync(path.join(ASSETS, 'brand', name)).toString('base64')}`;
+let LOGO = logoData('gohar-logo-small.png');
 function markShapes({ mono = false } = {}) {
-  const c = (color) => (mono ? '#FFFFFF' : color);
   return `
-  <g>
-    <!-- book: gold cover edge, then cream pages -->
-    <path d="M50 61.5 C43 57.5 33 56 18 57.5 L18 79 C33 77.5 43 79 50 83.5 C57 79 67 77.5 82 79 L82 57.5 C67 56 57 57.5 50 61.5 Z" fill="${c('#D9A43A')}"/>
-    <path d="M49 58.5 C42.5 54.2 32.5 52.8 19.5 54.2 L19.5 75.8 C32.5 74.6 42.5 76 49 80.2 Z" fill="${c(BRAND.cream)}"/>
-    <path d="M51 58.5 C57.5 54.2 67.5 52.8 80.5 54.2 L80.5 75.8 C67.5 74.6 57.5 76 51 80.2 Z" fill="${c(BRAND.cream)}"/>
-    ${mono ? '' : `
-    <g stroke="#0E6B4F" stroke-opacity="0.22" stroke-width="1.3" stroke-linecap="round" fill="none">
-      <path d="M25 61 C32 60.3 38.5 61 44 63.3"/><path d="M25 66.5 C32 65.8 38.5 66.5 44 68.8"/>
-      <path d="M75 61 C68 60.3 61.5 61 56 63.3"/><path d="M75 66.5 C68 65.8 61.5 66.5 56 68.8"/>
-    </g>`}
-    <!-- gem: crown (top) and pavilion (bottom), each in three facets; it rests on the book's spine -->
-    <g transform="translate(50 38) scale(1.1) translate(-50 -34)">
-    <polygon points="41.5,18 58.5,18 67,28.5 33,28.5" fill="${c('#F6D778')}"/>
-    <polygon points="41.5,18 45.8,28.5 33,28.5" fill="${c('#F9E29A')}"/>
-    <polygon points="41.5,18 58.5,18 54.2,28.5 45.8,28.5" fill="${c('#FCEFC4')}"/>
-    <polygon points="58.5,18 67,28.5 54.2,28.5" fill="${c('#EDBE4E')}"/>
-    <polygon points="33,28.5 45.8,28.5 50,51" fill="${c('#E7B03F')}"/>
-    <polygon points="45.8,28.5 54.2,28.5 50,51" fill="${c('#F4CB62')}"/>
-    <polygon points="54.2,28.5 67,28.5 50,51" fill="${c('#C98E22')}"/>
-    ${mono ? '' : '<polyline points="33,28.5 67,28.5" stroke="#FFF4D2" stroke-width="0.7" fill="none" opacity="0.9"/>'}
-    </g>
-    <!-- AI sparkle -->
-    <path d="M74.5 15 Q75.1 20.4 80.5 21 Q75.1 21.6 74.5 27 Q73.9 21.6 68.5 21 Q73.9 20.4 74.5 15 Z" fill="${c('#FFFFFF')}"/>
-    <path d="M82 29 Q82.3 31.2 84.5 31.5 Q82.3 31.8 82 34 Q81.7 31.8 79.5 31.5 Q81.7 31.2 82 29 Z" fill="${c('#FFFFFF')}" opacity="${mono ? 1 : 0.85}"/>
-  </g>`;
+  ${mono ? '<filter id="mono"><feFlood flood-color="#FFFFFF"/><feComposite in2="SourceAlpha" operator="in"/></filter>' : ''}
+  <image href="${LOGO}" x="0" y="0" width="100" height="100" ${mono ? 'filter="url(#mono)"' : ''}/>`;
 }
 
 const defs = `
@@ -127,6 +109,20 @@ export function webIndexHtml() {
       @keyframes gohar-dot { 0%, 80%, 100% { opacity: 0.35; transform: scale(0.85); } 40% { opacity: 1; transform: scale(1); } }
       @media (prefers-reduced-motion: reduce) { #gohar-loader .dots i { animation: none; opacity: 0.7; } }
     </style>
+    <script>
+      // Phones: keep the typing box above the on-screen keyboard. Android Chrome shrinks the page
+      // (interactive-widget above); iPhone Safari does not, so the page follows the visible area.
+      (function () {
+        var vv = window.visualViewport;
+        if (!vv) return;
+        var fit = function () {
+          document.documentElement.style.height = vv.height + 'px';
+          if (vv.offsetTop) window.scrollTo(0, 0);
+        };
+        vv.addEventListener('resize', fit);
+        vv.addEventListener('scroll', fit);
+      })();
+    </script>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
@@ -204,6 +200,7 @@ async function main() {
     fs.mkdirSync(path.join(ASSETS, 'brand'), { recursive: true });
     fs.writeFileSync(path.join(ASSETS, 'brand', 'icon.svg'), iconSvg());
     fs.writeFileSync(path.join(ASSETS, 'brand', 'mark.svg'), markSvg());
+    LOGO = logoData('gohar-logo.png'); // sharp at 1024 px
     // iOS + store icon: square, no see-through parts (Apple rejects icons with transparency)
     await render(page, iconSvg(), 1024, path.join(ASSETS, 'icon.png'), { opaque: true });
     // Android adaptive icon: the mark inside the middle 60% (phones cut the edges into a circle, squircle...)
@@ -259,6 +256,7 @@ async function main() {
       path.join(pub, 'apple-touch-icon.png'),
     ]);
     fs.mkdirSync(pub, { recursive: true });
+    LOGO = logoData('gohar-logo-small.png'); // small inside the web pages
     fs.writeFileSync(path.join(ROOT, 'app', 'public', 'index.html'), webIndexHtml());
     updateSitePages();
     console.log('Brand images, web start page and site logos written.');

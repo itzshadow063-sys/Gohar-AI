@@ -1,11 +1,11 @@
 import { CapReached, embedOne, streamAnswer, type RunCtx } from '../ai/runner';
 import type { Book, HistoryItem, Lang } from '../env';
 import { findExercise, findSaved, recordHit, saveChatAnswer, saveExerciseAnswer, type MemoryKey } from '../db/memory';
-import { pagePassages, searchBook, type Passage } from '../db/search';
+import { bookChapters, chapterPassages, contentsText, exercisePassages, pagePassages, searchBook, sourceFirst, type Chapter, type Passage } from '../db/search';
 import { logStep, type Step } from '../db/stats';
 import { isFollowUp, wantsDetail } from '../text/followup';
-import { detectLang } from '../text/normalize';
-import { lastPageInHistory, parsePageRef, type PageRef } from '../text/pageq';
+import { detectLang, requestedLang } from '../text/normalize';
+import { lastPageInHistory, parseChapterRef, parseExerciseRef, parsePageRef, type PageRef } from '../text/pageq';
 import { isJailbreak, unsafeKind } from '../text/safety';
 import { fillTemplate, matchSmallTalk } from '../text/smalltalk';
 import { buildMessages, cleanAnswer, dropFillerOpening, looksNotInBook, looksUnanswered, maxTokensFor, NOT_IN_BOOK, systemPrompt } from './prompts';
@@ -136,12 +136,15 @@ async function modelReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, 
   const detail = wantsDetail(input.message);
   const maxTokens = maxTokensFor(lang, words, detail);
   const exercise = job.save?.kind === 'exercise';
-  const system = systemPrompt(book, lang, job.passages, detail ? Math.round(words * 2.4) : words, job.extra, exercise);
+  const contents = contentsText(await bookChapters(rc.db, book.id));
+  const system = systemPrompt(book, lang, job.passages, detail ? Math.round(words * 2.4) : words, job.extra, exercise, contents);
   const messages = buildMessages(system, input.history, input.message, rc.cfg.chat_model);
+  // Maths and the book's own exercises: the model checks its working before it answers.
+  const think = exercise || book.subjectId === 'math';
 
   let res;
   try {
-    res = await streamAnswer(rc, messages, maxTokens, input.message);
+    res = await streamAnswer(rc, messages, maxTokens, input.message, think);
   } catch (e) {
     if (e instanceof CapReached) {
       await logStep(rc.db, e.reason === 'credits' ? 'no_credit' : 'limit_reached');
@@ -280,6 +283,18 @@ async function pageReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, r
       .bind(book.id, page, q)
       .first<{ text: string; chapter: number | null }>();
     if (!question) {
+      // Not in the question list, but the book's answer key has an answer for "(q)" on this page.
+      const keyed = (await pagePassages(db, book.id, page, q)).filter((p) => p.source === 'answers' && new RegExp(`\\(\\s*${q.match(/^\d+/)?.[0] ?? q}\\s*\\)`).test(p.text));
+      if (keyed.length) {
+        const own = (await pagePassages(db, book.id, page)).filter((p) => p.source !== 'answers');
+        return modelReply(rc, book, lang, input, {
+          passages: [...keyed.slice(0, 2), ...own].slice(0, 3),
+          save: null,
+          extra: `The student asks about question ${q} on page ${page}. Give the book's MODEL ANSWER for question (${q.match(/^\d+/)?.[0] ?? q}) first. If the page has more than one part (A, B, C ...) with a question ${q}, give the answer for each part, labelled with its part letter.`,
+          header: `${R.exerciseHeader(page, q, lang)}`,
+          step: 'model',
+        });
+      }
       if (!pageRow) {
         await logStep(db, 'page_question');
         return { source: 'clarify', lang, text: R.pageNotInBook(page, lang) };
@@ -295,6 +310,15 @@ async function pageReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, r
           suggestions: parts.slice(0, 6).map((n) => R.suggestion(page!, n, lang)),
         };
       }
+      if (!nums.length) {
+        // No numbered questions found on this page: explain the page with the student's question.
+        return modelReply(rc, book, lang, input, {
+          passages: await pagePassages(db, book.id, page, undefined, 6),
+          save: null,
+          extra: `The student asks about question ${q} on page ${page}. Answer from that page's text; if no question ${q} is there, explain what the page is about.`,
+          step: 'model',
+        });
+      }
       return {
         source: 'clarify',
         lang,
@@ -303,10 +327,12 @@ async function pageReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, r
       };
     }
     // A real book question without a saved answer yet: write it once, save it for everyone.
-    const pagePs = await pagePassages(db, book.id, page);
+    // The book's own model answer for this question (answer key) comes first, then the page text.
+    const pagePs = await pagePassages(db, book.id, page, q, 4);
     const vec = await embedOne(rc, question.text);
-    const found = await searchBook(db, book.id, question.text, vec, 3);
-    const passages = dedupe([...pagePs.slice(0, 1), ...found.passages]).slice(0, 3);
+    const found = await searchBook(db, book.id, question.text, vec, 6);
+    const keyed = pagePs.filter((p) => p.source === 'answers').slice(0, 1);
+    const passages = sourceFirst(dedupe([...keyed, ...pagePs.filter((p) => p.source !== 'answers').slice(0, 2), ...found.passages])).slice(0, 8);
     return modelReply(rc, book, lang, { ...input, message: `${question.text}` }, {
       passages,
       save: { kind: 'exercise', page, qno: q, question: question.text, vec },
@@ -323,6 +349,7 @@ async function pageReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, r
   }
   if (ref.bare) {
     const nums = await onPage();
+    if (!nums.length) return null; // no exercise questions: explain the page instead
     await logStep(db, 'page_question');
     return {
       source: 'clarify',
@@ -332,6 +359,10 @@ async function pageReply(rc: RunCtx, book: Book, lang: Lang, input: ChatInput, r
     };
   }
   return null; // "explain page 63": handled by the model with that page's text
+}
+
+function chapterNote(c: Chapter): string {
+  return `The student asks about Unit/Chapter ${c.number}, "${c.title}" (pages ${c.startPage}${c.endPage ? `-${c.endPage}` : ''}). The passages are from that chapter, in book order.`;
 }
 
 function dedupe(ps: Passage[]): Passage[] {
@@ -347,7 +378,9 @@ export async function answerMessage(rc: RunCtx, book: Book, input: ChatInput): P
   const ref = parsePageRef(message);
   const detected = detectLang(message);
   // "page 63 question 2" has no language of its own: follow the app language.
-  const lang: Lang = !detected || (ref?.bare && detected === 'en') ? (input.uiLang === 'ur' ? 'ur' : 'en') : detected;
+  // "Roman Urdu mein samjhao" / "explain in Urdu": the language the student asks for.
+  const lang: Lang =
+    requestedLang(message) ?? (!detected || (ref?.bare && detected === 'en') ? (input.uiLang === 'ur' ? 'ur' : 'en') : detected);
 
   // 0. Safety and rule-changing attempts: fixed replies, no model.
   const unsafe = unsafeKind(message);
@@ -369,6 +402,22 @@ export async function answerMessage(rc: RunCtx, book: Book, input: ChatInput): P
     if (reply) {
       await logStep(db, 'smalltalk');
       return { source: 'smalltalk', lang, text: fillTemplate(reply, { book: lang === 'ur' ? book.labelUr : book.labelEn }) };
+    }
+  }
+
+  // b. "exercise 1.1 A 3": the book's answer key for that exercise part.
+  const ex = parseExerciseRef(message);
+  if (ex) {
+    const keyed = await exercisePassages(db, book.id, ex.exercise, ex.part);
+    if (keyed.length) {
+      const own = await pagePassages(db, book.id, keyed[0]!.page);
+      const item = ex.item ? ` question (${ex.item})` : '';
+      return modelReply(rc, book, lang, input, {
+        passages: [...keyed.slice(0, 2), ...own.filter((p) => p.source !== 'answers')].slice(0, 3),
+        save: null,
+        extra: `The student asks about Exercise ${ex.exercise}${ex.part ? ` part ${ex.part}` : ''}${item}. Give the book's MODEL ANSWER${item ? ` for${item}` : 's'} first, then explain briefly.`,
+        step: 'model',
+      });
     }
   }
 
@@ -404,22 +453,28 @@ export async function answerMessage(rc: RunCtx, book: Book, input: ChatInput): P
     }
   }
 
-  // d. Is it in the book at all?
+  // d. Find the book text: the page asked for, the chapter asked for, or a search of the whole book.
   let passages: Passage[];
+  let extra: string | undefined;
+  const chapterNo = pageOnly === undefined ? parseChapterRef(message) ?? (followUp ? parseChapterRef(lastUser) : null) : null;
+  const chapter = chapterNo ? (await bookChapters(db, book.id)).find((c) => c.number === chapterNo) : undefined;
   if (pageOnly !== undefined) {
-    passages = await pagePassages(db, book.id, pageOnly);
+    passages = await pagePassages(db, book.id, pageOnly, undefined, 6);
+  } else if (chapter) {
+    const [inChapter, found] = await Promise.all([chapterPassages(db, book.id, chapter, 8), searchBook(db, book.id, searchText, vec, 6)]);
+    const inside = (p: Passage) => p.page >= chapter.startPage && p.page <= (chapter.endPage ?? chapter.startPage + 15);
+    passages = dedupe([...found.passages.filter((p) => inside(p) && p.score >= cfg.search_low), ...inChapter]).slice(0, 10);
+    extra = chapterNote(chapter);
   } else {
-    const found = await searchBook(db, book.id, searchText, vec, 3);
-    if (found.best < cfg.search_low) {
-      await logStep(db, 'not_in_book');
-      return { source: 'not_in_book', lang, text: R.offTopic(book, lang) };
-    }
-    passages = found.passages.filter((p) => p.score >= cfg.search_low);
+    const found = await searchBook(db, book.id, searchText, vec, 8);
+    // Nothing in the book: an empty list makes the model answer from general knowledge (it says so first).
+    passages = found.best < cfg.search_low ? [] : found.passages.filter((p) => p.score >= cfg.search_low);
   }
 
   // e. The model, with a small prompt. Borderline matches are decided by the model under the strict rule.
   return modelReply(rc, book, lang, input, {
     passages,
+    extra,
     save: followUp ? null : { kind: 'chat', key, vec: followUp ? null : vec },
     step: followUp ? 'model_followup' : 'model',
   });

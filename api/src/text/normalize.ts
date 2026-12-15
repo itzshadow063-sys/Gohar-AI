@@ -78,6 +78,19 @@ export function detectLang(text: string): Lang | null {
   return 'en';
 }
 
+/**
+ * The language the student asks the answer to be in, if they say so:
+ * "Roman Urdu mein samjhao", "explain in Urdu", "translate into English", "اردو میں بتائیں".
+ * "with Urdu translation" is left to the model (it writes both languages).
+ */
+export function requestedLang(text: string): Lang | null {
+  const t = normalizeLight(text);
+  if (/roman\s*urdu|\broman (mein|mai|me|ma|main)\b|\bin roman\b/.test(t)) return 'roman';
+  if (/\b(in|into|to)\s+urdu\b|\burdu\s+(mein|mai|me|ma|main|zuban|zaban)\b|اردو (میں|زبان)/.test(t)) return 'ur';
+  if (/\b(in|into|to)\s+english\b|\benglish\s+(mein|mai|me|ma|main)\b|انگریزی (میں|زبان)/.test(t)) return 'en';
+  return null;
+}
+
 /** Rough token count, used only to reserve money before a call. Errs high. */
 export function estimateTokens(text: string): number {
   const urdu = (text.match(URDU_LETTER) ?? []).length;

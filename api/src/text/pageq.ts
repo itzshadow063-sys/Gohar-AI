@@ -106,3 +106,49 @@ export function lastPageInHistory(history: { text: string }[]): number | undefin
   }
   return undefined;
 }
+
+export interface ExerciseRef {
+  /** '1.1' */
+  exercise: string;
+  /** 'A'..'H' */
+  part?: string;
+  /** '3' */
+  item?: string;
+}
+
+const EXERCISE_REF_RE = new RegExp(
+  `${B}(?:exercise|exercises|exer|ex|mashq|mashk|مشق)\\s*(?:no\\.?|number|#)?\\s*(\\d{1,2}\\.\\d{1,2})` +
+    `(?:\\s*(?:part|section|hissa|حصہ)?\\s*\\(?([a-h])\\)?${NOT_LETTER_AFTER})?` +
+    `(?:\\s*(?:questions?|ques|q|sawal|سوال|part)?\\s*(?:no\\.?|number|#)?\\s*\\(?(\\d{1,2})\\)?)?`,
+  'u',
+);
+
+/** "exercise 1.1 A 3", "ex 2.3 part b q 4", "مشق 1.2" -> the exercise, part and question. */
+export function parseExerciseRef(message: string): ExerciseRef | null {
+  const m = EXERCISE_REF_RE.exec(normalizeLight(message));
+  if (!m) return null;
+  const ref: ExerciseRef = { exercise: m[1]! };
+  if (m[2]) ref.part = m[2].toUpperCase();
+  if (m[3]) ref.item = String(parseInt(m[3], 10));
+  return ref;
+}
+
+const ORDINAL_WORDS: Record<string, number> = {
+  first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10,
+  pehla: 1, pehli: 1, pehle: 1, dusra: 2, doosra: 2, dusri: 2, teesra: 3, tesra: 3, chotha: 4, chautha: 4, panchwan: 5,
+};
+const UNIT_WORD = '(?:chapters?|chap|ch|units?|lessons?|sabaq|sabak|باب|سبق|یونٹ)';
+const ORDINAL_RE = new RegExp(`${B}(?:(\\d{1,2})\\s*(?:st|nd|rd|th)|(${Object.keys(ORDINAL_WORDS).join('|')}))\\s+${UNIT_WORD}${NOT_LETTER_AFTER}`, 'u');
+
+/**
+ * The chapter / unit / lesson a message asks about: "summarise chapter 2", "unit no 01 exercise",
+ * "1st chapter", "sabaq 3", "باب 2". Null when the message names none.
+ */
+export function parseChapterRef(message: string): number | null {
+  const text = normalizeLight(message);
+  const m = CHAPTER_RE.exec(text);
+  if (m) return parseInt(m[1]!, 10) || null;
+  const o = ORDINAL_RE.exec(text);
+  if (o) return o[1] ? parseInt(o[1], 10) || null : ORDINAL_WORDS[o[2]!] ?? null;
+  return null;
+}

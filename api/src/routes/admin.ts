@@ -1,12 +1,13 @@
 import { CapReached, completeAnswer, embedMany, embedOne } from '../ai/runner';
 import { isAdmin } from '../auth';
+import { chapterMessages, parseChapters, withEndPages } from '../chat/chapters';
 import { EXERCISE_HINT, exerciseMessages, parseExercises } from '../chat/exercises';
 import { buildMessages, dropFillerOpening, looksUnanswered, maxTokensFor, systemPrompt } from '../chat/prompts';
 import { clearSmallTalkCache } from '../chat/pipeline';
 import { clearConfigCache, GATEWAY_ID_RE, HARD_MAX_DAILY_USD } from '../config';
 import { clearBookCache, getBook } from '../db/books';
 import { clearBookMemory, reviewAnswer, saveExerciseAnswer } from '../db/memory';
-import { clearSearchCache, pagePassages, searchBook } from '../db/search';
+import { bookChapters, clearChapterCache, clearSearchCache, contentsText, pagePassages, searchBook, sourceFirst } from '../db/search';
 import { HARD_MAX_ONE_TIME_USD, MICRO, ONE_TIME, oneTimeSpent, spentToday } from '../db/spend';
 import { FREE_STEPS } from '../db/stats';
 import type { Lang } from '../env';
@@ -69,6 +70,7 @@ export async function adminRoute(c: ReqCtx, path: string): Promise<Response> {
   if (m === 'POST' && path === '/admin/embed') return embedBook(oneTime);
   if (m === 'POST' && path === '/admin/pregenerate') return pregenerate(oneTime);
   if (m === 'POST' && path === '/admin/model-test') return modelTest(oneTime);
+  if (m === 'POST' && path === '/admin/find-chapters') return findChapters(oneTime);
   if (m === 'GET' && path === '/admin/exercise-pages') return exercisePages(c);
   if (m === 'GET' && path === '/admin/search-test') return searchTest(c);
   if (m === 'POST' && path === '/admin/read-exercises') return readExercises(oneTime);
@@ -218,22 +220,24 @@ async function embedBook(c: ReqCtx): Promise<Response> {
  * dryRun: true only counts what is missing.
  */
 async function pregenerate(c: ReqCtx): Promise<Response> {
-  const b = await readJson<{ bookId?: string; kind?: string; limit?: number; dryRun?: boolean; lang?: string }>(c.req);
+  const b = await readJson<{ bookId?: string; kind?: string; limit?: number; dryRun?: boolean; lang?: string; redo?: boolean }>(c.req);
   const book = await getBook(c.db, str(b.bookId, 'bookId', 1, 80));
   if (!book) throw new HttpError(404, 'no_book', 'Book not found');
   const limit = Math.min(Math.max(Number(b.limit) || 5, 1), 20);
   const lang: Lang = b.lang === 'ur' ? 'ur' : b.lang === 'en' ? 'en' : book.language;
 
   if (b.kind === 'answers') {
+    // redo: also remake answers written by an older model (a teacher-approved answer is always kept).
     const { results } = await c.db
       .prepare(
         `SELECT q.printed_page, q.number, q.text FROM questions q
          WHERE q.book_id = ?1 AND NOT EXISTS (
            SELECT 1 FROM answers a WHERE a.book_id = q.book_id AND a.kind = 'exercise' AND a.printed_page = q.printed_page
-             AND a.question_no = q.number AND a.lang = ?2 AND a.status IN ('live','approved','unanswered') AND a.book_text_version = ?3)
+             AND a.question_no = q.number AND a.lang = ?2 AND a.status IN ('live','approved','unanswered') AND a.book_text_version = ?3
+             AND (?5 = 0 OR a.status = 'approved' OR a.model = ?6))
          ORDER BY q.printed_page, q.number LIMIT ?4`,
       )
-      .bind(book.id, lang, book.textVersion, b.dryRun ? 100000 : limit)
+      .bind(book.id, lang, book.textVersion, b.dryRun ? 100000 : limit, b.redo ? 1 : 0, c.cfg.chat_model)
       .all<{ printed_page: number; number: string; text: string }>();
     if (b.dryRun) return json({ ok: true, missing: results.length });
     const made: { page: number; q: string; usd: number }[] = [];
@@ -241,12 +245,17 @@ async function pregenerate(c: ReqCtx): Promise<Response> {
       try {
         const [vec] = await embedMany(c, [q.text]);
         const v = vec ? Float32Array.from(vec) : null;
-        const pagePs = await pagePassages(c.db, book.id, q.printed_page);
-        const found = await searchBook(c.db, book.id, q.text, v, 3);
+        // Same book text as a live answer gets: the question's page (answer key first), then a search.
+        const pagePs = await pagePassages(c.db, book.id, q.printed_page, q.number, 4);
+        const found = await searchBook(c.db, book.id, q.text, v, 6);
         const seen = new Set<number>();
-        const passages = [...pagePs.slice(0, 1), ...found.passages].filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true))).slice(0, 3);
-        const sys = systemPrompt(book, lang, passages, c.cfg.max_answer_words, `Answer book question ${q.number} on page ${q.printed_page} fully, like a model answer for the exercise.`, true);
-        const r = await completeAnswer(c, buildMessages(sys, [], q.text, c.cfg.chat_model), maxTokensFor(lang, c.cfg.max_answer_words, false));
+        const keyed = pagePs.filter((p) => p.source === 'answers').slice(0, 1);
+        const passages = sourceFirst(
+          [...keyed, ...pagePs.filter((p) => p.source !== 'answers').slice(0, 2), ...found.passages].filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true))),
+        ).slice(0, 8);
+        const contents = contentsText(await bookChapters(c.db, book.id));
+        const sys = systemPrompt(book, lang, passages, c.cfg.max_answer_words, `Answer book question ${q.number} on page ${q.printed_page} fully, like a model answer for the exercise.`, true, contents);
+        const r = await completeAnswer(c, buildMessages(sys, [], q.text, c.cfg.chat_model), maxTokensFor(lang, c.cfg.max_answer_words, false), undefined, true);
         const answer = dropFillerOpening(r.text.trim());
         const id = await saveExerciseAnswer(c.db, { bookId: book.id, lang, page: q.printed_page, qno: q.number, question: q.text, answer, model: r.model, textVersion: book.textVersion, vec: v });
         // Not an answer ("the book does not say…"): kept out of use, and not retried by the next batch.
@@ -263,9 +272,10 @@ async function pregenerate(c: ReqCtx): Promise<Response> {
       .prepare(
         `SELECT COUNT(*) AS n FROM questions q WHERE q.book_id = ?1 AND NOT EXISTS (
            SELECT 1 FROM answers a WHERE a.book_id = q.book_id AND a.kind = 'exercise' AND a.printed_page = q.printed_page
-             AND a.question_no = q.number AND a.lang = ?2 AND a.status IN ('live','approved','unanswered') AND a.book_text_version = ?3)`,
+             AND a.question_no = q.number AND a.lang = ?2 AND a.status IN ('live','approved','unanswered') AND a.book_text_version = ?3
+             AND (?4 = 0 OR a.status = 'approved' OR a.model = ?5))`,
       )
-      .bind(book.id, lang, book.textVersion)
+      .bind(book.id, lang, book.textVersion, b.redo ? 1 : 0, c.cfg.chat_model)
       .first<{ n: number }>();
     return json({ ok: true, made, remaining: left?.n ?? 0 });
   }
@@ -350,6 +360,46 @@ async function readExercises(c: ReqCtx): Promise<Response> {
     ...items.map((q) => c.db.prepare('INSERT INTO questions (book_id, printed_page, number, chapter, text) VALUES (?, ?, ?, ?, ?)').bind(bookId, page, q.number, row.chapter, q.text)),
   ]);
   return json({ ok: true, page, found: items.length, numbers: items.map((q) => q.number), costUsd: reply.costUsd, model: reply.model });
+}
+
+/**
+ * Finds a book's units / chapters with the AI (it reads the start of every page) and, with
+ * apply: true, saves them and files every page, passage and question under its chapter.
+ * Without apply it only shows what it found. Paid from the one-time budget (about $0.01 a book).
+ */
+async function findChapters(c: ReqCtx): Promise<Response> {
+  const b = await readJson<{ bookId?: string; apply?: boolean }>(c.req);
+  const bookId = str(b.bookId, 'bookId', 1, 80);
+  const book = await getBook(c.db, bookId);
+  if (!book) throw new HttpError(404, 'not_found', 'No such book');
+  const { results: pages } = await c.db
+    .prepare('SELECT printed_page AS page, substr(text, 1, 400) AS text FROM pages WHERE book_id = ? ORDER BY printed_page')
+    .bind(bookId)
+    .all<{ page: number; text: string }>();
+  if (!pages.length) throw new HttpError(404, 'not_found', 'The book has no pages');
+  let reply;
+  try {
+    reply = await completeAnswer(c, chapterMessages(book.titleEn, pages), 3000, undefined, true);
+  } catch (e) {
+    if (e instanceof CapReached) return json({ ok: false, code: e.reason === 'credits' ? 'no_credit' : 'limit' }, 429);
+    throw e;
+  }
+  const found = withEndPages(parseChapters(reply.text, pages.map((p) => p.page)), pages[pages.length - 1]!.page);
+  if (b.apply && found.length) {
+    const ch = (col: string, table: string) =>
+      c.db.prepare(
+        `UPDATE ${table} SET ${col} = (SELECT number FROM chapters c WHERE c.book_id = ${table}.book_id AND ${table}.printed_page BETWEEN c.start_page AND c.end_page) WHERE book_id = ?`,
+      ).bind(bookId);
+    await c.db.batch([
+      c.db.prepare('DELETE FROM chapters WHERE book_id = ?').bind(bookId),
+      ...found.map((f) => c.db.prepare('INSERT INTO chapters (book_id, number, title, start_page, end_page) VALUES (?, ?, ?, ?, ?)').bind(bookId, f.number, f.title, f.start_page, f.end_page)),
+      ch('chapter', 'pages'),
+      ch('chapter', 'passages'),
+      ch('chapter', 'questions'),
+    ]);
+    clearChapterCache();
+  }
+  return json({ ok: true, applied: !!(b.apply && found.length), chapters: found, costUsd: reply.costUsd, model: reply.model });
 }
 
 /** Owner check: what the book search finds for a question, with scores (for tuning search_low). */
