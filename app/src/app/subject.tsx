@@ -3,6 +3,7 @@ import { ChoiceGrid, ChoiceSkeleton } from '../components/ChoiceGrid';
 import { ChooseShell } from '../components/Shell';
 import { StateMessage } from '../components/ui';
 import { openChat } from '../lib/nav';
+import { bookCover } from '../lib/covers';
 import { subjectIcon, subjectTone } from '../lib/tones';
 import { useStore } from '../lib/store';
 
@@ -41,7 +42,7 @@ export default function ChooseSubject() {
 
   return (
     <ChooseShell title={t.chooseSubject} hint={cls.label[lang]} back testID="screen-subject">
-      <ChoiceGrid testIDPrefix="subject" items={cls.subjects.map((x) => ({ id: x.id, label: x.label[lang], icon: subjectIcon(x.icon), tone: subjectTone(x.id) }))} onPick={pick} />
+      <ChoiceGrid testIDPrefix="subject" items={cls.subjects.map((x) => ({ id: x.id, label: x.label[lang], icon: subjectIcon(x.icon), tone: subjectTone(x.id), cover: x.books.length === 1 ? bookCover(x.books[0]?.id) : undefined }))} onPick={pick} />
     </ChooseShell>
   );
 }
